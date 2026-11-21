@@ -19,9 +19,26 @@ const palette = [
 ];
 
 const ideas = [
-  { name: 'Stretch', icon: 'sparkles' }, { name: 'Walk 8,000 steps', icon: 'bike' },
-  { name: 'No phone in bed', icon: 'smartphone' }, { name: 'Strength training', icon: 'dumbbell' },
-  { name: 'Eat a vegetable', icon: 'salad' }, { name: 'Practise guitar', icon: 'music' },
+  { name: 'Stretch', icon: 'sparkles', color: 'lime' }, { name: 'Walk 8,000 steps', icon: 'bike', color: 'blue' },
+  { name: 'No phone in bed', icon: 'smartphone', color: 'violet' }, { name: 'Strength training', icon: 'dumbbell', color: 'coral' },
+  { name: 'Eat a vegetable', icon: 'salad', color: 'mint' }, { name: 'Practise guitar', icon: 'music', color: 'yellow' },
+  { name: 'Read 20 pages', icon: 'book-open', color: 'warm-white' }, { name: 'Meditate', icon: 'brain', color: 'violet' },
+  { name: 'Drink water', icon: 'droplets', color: 'blue' }, { name: 'Journal', icon: 'pen-line', color: 'pink' },
+  { name: 'Sleep before 11', icon: 'bed', color: 'mint' }, { name: 'Take medication', icon: 'pill', color: 'coral' },
+  { name: 'Go outside', icon: 'mountain', color: 'yellow' }, { name: 'Learn a language', icon: 'languages', color: 'mint' },
+  { name: 'Morning sunlight', icon: 'sunrise', color: 'yellow' }, { name: 'Take a short walk', icon: 'bike', color: 'blue' },
+  { name: 'Mobility routine', icon: 'activity', color: 'lime' }, { name: 'Practice an instrument', icon: 'music', color: 'violet' },
+  { name: 'Plan tomorrow', icon: 'book-open', color: 'pink' }, { name: 'Write a gratitude note', icon: 'heart', color: 'coral' },
+  { name: 'Take daily vitamins', icon: 'pill', color: 'yellow' }, { name: 'Make your bed', icon: 'bed', color: 'mint' },
+];
+
+const overlayIdeas = [
+  { name: 'Stretch', icon: 'sparkles', color: 'lime' }, { name: 'Walk 8,000 steps', icon: 'bike', color: 'blue' },
+  { name: 'No phone in bed', icon: 'smartphone', color: 'violet' }, { name: 'Strength training', icon: 'dumbbell', color: 'coral' },
+  { name: 'Practise guitar', icon: 'music', color: 'yellow' }, { name: 'Sleep before 11', icon: 'bed', color: 'mint' },
+  { name: 'Take medication', icon: 'pill', color: 'coral' }, { name: 'Go outside', icon: 'mountain', color: 'yellow' },
+  { name: 'Morning sunlight', icon: 'sunrise', color: 'yellow' }, { name: 'Mobility routine', icon: 'activity', color: 'lime' },
+  { name: 'Plan tomorrow', icon: 'book-open', color: 'pink' }, { name: 'Make your bed', icon: 'bed', color: 'mint' },
 ];
 
 export type HabitDraft = Omit<Habit, 'id' | 'createdOn'> & { id?: string; createdOn?: DateKey };
@@ -90,17 +107,21 @@ export function renderHabitsView(
   const selectedPaused = selected?.pausePeriods?.some((period) => date >= period.start && (!period.end || date <= period.end)) ?? false;
   const selectedIcon = normalizeHabitIcon(editor.icon);
   const previewSchedule = scheduleLabel(editor.scheduleDays);
+  const availableIdeas = (editorOnly ? overlayIdeas : ideas).filter((idea) => !habits.some((habit) => habit.id !== editor.id && normalizeName(habit.name) === normalizeName(idea.name)));
+  const ideaMarkup = availableIdeas.map((idea) => `<button type="button" class="idea-chip" style="--idea-color:var(--color-${idea.color})" data-idea="${escapeAttribute(idea.name)}">${renderHabitIcon(idea.icon)}<span>${idea.name}</span></button>`).join('') || '<span class="eyebrow">You have tried every idea.</span>';
   const editorPanel = `
       <aside class="panel habit-editor-panel${editorOnly ? ' habit-editor-panel--modal' : ''}">
         <div class="editor-heading"><h2>${creating ? 'New habit' : 'Edit habit'}</h2>${editorOnly ? '<button class="editor-close" type="button" data-habit-modal-close aria-label="Close new habit editor"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>' : ''}</div>
         <form class="habit-editor" data-habit-form>
           <input type="hidden" name="id" value="${editor.id ?? ''}" />
           <div class="editor-main-row">
-            <div class="editor-preview" style="--habit:${editor.color}">
-              <span class="preview-icon">${renderHabitIcon(editor.icon)}</span>
-              <span class="preview-meta">${editor.timeOfDay.toUpperCase()} · ${previewSchedule}</span>
-              <strong class="editor-preview-title">${escapeHtml(editor.name || 'New habit')}</strong>
-              <div class="preview-done"><span>${editor.type === 'check' ? 'Done' : `${editor.target} / ${editor.target} `}<span data-preview-unit>${editor.type === 'count' ? escapeHtml(editor.unit ?? 'times') : escapeHtml(editor.unit ?? '')}</span></span><b>✓</b></div>
+            <div class="editor-preview-column">
+              <div class="editor-preview ${creating ? 'editor-preview--create' : 'editor-preview--edit'}" style="--habit:${editor.color}">
+                <span class="preview-icon">${renderHabitIcon(editor.icon)}</span>
+                <span class="preview-meta">${editor.timeOfDay.toUpperCase()} · ${previewSchedule}</span>
+                <strong class="editor-preview-title">${escapeHtml(editor.name || 'New habit')}</strong>
+                <div class="preview-done"><span>${editor.type === 'check' ? 'Done' : `${editor.target} / ${editor.target} `}<span data-preview-unit>${editor.type === 'count' ? escapeHtml(editor.unit ?? 'times') : escapeHtml(editor.unit ?? '')}</span></span><b>✓</b></div>
+              </div>
             </div>
             <div class="editor-fields">
               <input class="name-input" name="name" type="text" placeholder="Name it" value="${escapeAttribute(editor.name)}" maxlength="36" required data-habit-name />
@@ -117,10 +138,13 @@ export function renderHabitsView(
               <div class="time-grid">
                 ${(['Morning', 'Afternoon', 'Evening', 'Any time'] as TimeOfDay[]).map((time) => `<button type="button" class="${editor.timeOfDay === time ? 'is-active' : ''}" data-editor-time="${time}">${time}</button>`).join('')}
               </div>
+              ${creating && editorOnly ? `<section class="editor-section editor-ideas-section"><span class="editor-label">IDEAS</span><div class="idea-chips">${ideaMarkup}</div></section>` : ''}
+              ${!editorOnly ? `<section class="edit-summary"><div class="edit-summary-overview"><span class="edit-summary-icon" style="--habit:${editor.color}">${renderHabitIcon(editor.icon)}</span><span class="edit-summary-copy"><strong>${editor.scheduleDays.length} ${editor.scheduleDays.length === 1 ? 'day' : 'days'} per week</strong><small>${editor.timeOfDay}${editor.type === 'check' ? ' · once per day' : ` · ${editor.target} ${escapeHtml(editor.unit ?? (editor.type === 'count' ? 'times' : 'min'))} per day`}</small></span></div><div class="edit-summary-days" aria-label="Scheduled ${editor.scheduleDays.length} days per week">${week.map(({ day, label }) => `<i class="${editor.scheduleDays.includes(day) ? 'is-active' : ''}" style="--habit:${editor.color}" title="${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][day]}">${label}</i>`).join('')}</div></section>` : ''}
             </div>
           </div>
 
-          <section class="editor-section"><span class="editor-label">IDEAS</span><div class="idea-chips">${ideas.filter((idea) => !habits.some((habit) => habit.id !== editor.id && normalizeName(habit.name) === normalizeName(idea.name))).map((idea) => `<button type="button" class="idea-chip" data-idea="${escapeAttribute(idea.name)}">${renderHabitIcon(idea.icon)}<span>${idea.name}</span></button>`).join('') || '<span class="eyebrow">You have tried every idea.</span>'}</div></section>
+          ${creating && !editorOnly ? `<section class="editor-section editor-ideas-section"><span class="editor-label">IDEAS</span><div class="idea-chips">${ideaMarkup}</div></section>` : ''}
+
           <section class="editor-section"><span class="editor-label">ICON · ${habitIconLabel(selectedIcon).toUpperCase()}</span><div class="icon-picker">${habitIcons.map(([icon, label]) => `<button type="button" class="${selectedIcon === icon ? 'is-active' : ''}" data-editor-icon="${icon}" aria-label="Choose ${label}" title="${label}">${renderHabitIcon(icon)}</button>`).join('')}</div></section>
           <section class="editor-section"><span class="editor-label">COLOUR · ${selectedColor.toUpperCase()}</span><div class="color-picker">${palette.map((color) => `<button type="button" class="color-swatch ${editor.colorName === color.name ? 'is-active' : ''}" style="--swatch:${color.value}" data-editor-color="${color.name}" aria-label="${color.name} color" title="${color.name}"></button>`).join('')}</div></section>
           <section class="editor-section schedule-section">

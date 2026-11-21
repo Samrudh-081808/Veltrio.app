@@ -46,7 +46,6 @@ export function renderApp(root: HTMLElement): void {
   let draggedHabitId: string | null = null;
   let yearFilterId: string | null = null;
   let yearSelection: YearSelection = { mode: 'year', year: new Date().getFullYear() };
-  let yearSelectorMode: YearSelection['mode'] = 'year';
   let yearSelectorOpen = false;
   let revealDay: number | undefined;
   let insightsPeriod: Period = 'weekly';
@@ -85,7 +84,7 @@ export function renderApp(root: HTMLElement): void {
               : activeView === 'habits'
                 ? renderHabitsView(habits, logs, selectedDate, selectedHabitId, habitDraft, creatingHabit, false, false, habitSort, habitFilter, habitSearch, habitSearchOpen)
                 : activeView === 'year'
-                  ? renderYearView(habits, logs, selectedDate, yearFilterId, revealDay, replayTimer !== undefined, yearSelection, yearSelectorOpen, yearSelectorMode)
+                  ? renderYearView(habits, logs, selectedDate, yearFilterId, revealDay, replayTimer !== undefined, yearSelection, yearSelectorOpen)
                   : activeView === 'insights'
                     ? renderInsightsView(habits, logs, selectedDate, insightsPeriod, insightsFilterId)
                     : renderMilestonesView(habits, logs, selectedDate)}
@@ -279,22 +278,20 @@ export function renderApp(root: HTMLElement): void {
       yearSelectorOpen = !yearSelectorOpen;
       draw();
     });
-    root.querySelectorAll<HTMLButtonElement>('[data-year-mode]').forEach((button) => button.addEventListener('click', () => {
-      yearSelectorMode = button.dataset.yearMode as YearSelection['mode'];
-      yearSelectorOpen = true;
+    root.querySelectorAll<HTMLButtonElement>('[data-year-shift]').forEach((button) => button.addEventListener('click', () => {
+      if (yearSelection.mode !== 'year') return;
+      const shift = Number(button.dataset.yearShift);
+      const minYear = Number(button.dataset.yearMin);
+      const maxYear = Number(button.dataset.yearMax);
+      const year = Math.max(minYear, Math.min(maxYear, yearSelection.year + shift));
+      yearSelection = { mode: 'year', year };
+      yearSelectorOpen = false;
+      revealDay = undefined;
       draw();
     }));
-    root.querySelector<HTMLButtonElement>('[data-year-apply]')?.addEventListener('click', (event) => {
-      const apply = event.currentTarget as HTMLButtonElement;
-      if (apply.hasAttribute('data-year-all-time')) yearSelection = { mode: 'all-time' };
-      else if (yearSelectorMode === 'year') {
-        const year = Number(root.querySelector<HTMLSelectElement>('[data-year-single]')?.value);
-        if (Number.isFinite(year)) yearSelection = { mode: 'year', year };
-      } else if (yearSelectorMode === 'range') {
-        const fromYear = Number(root.querySelector<HTMLSelectElement>('[data-year-start]')?.value);
-        const toYear = Number(root.querySelector<HTMLSelectElement>('[data-year-end]')?.value);
-        if (Number.isFinite(fromYear) && Number.isFinite(toYear)) yearSelection = { mode: 'range', startYear: Math.min(fromYear, toYear), endYear: Math.max(fromYear, toYear) };
-      }
+    root.querySelector<HTMLButtonElement>('[data-year-apply]')?.addEventListener('click', () => {
+      const year = Number(root.querySelector<HTMLSelectElement>('[data-year-single]')?.value);
+      if (Number.isFinite(year)) yearSelection = { mode: 'year', year };
       yearSelectorOpen = false;
       revealDay = undefined;
       draw();
@@ -303,10 +300,23 @@ export function renderApp(root: HTMLElement): void {
       yearFilterId = button.dataset.yearFilter === 'all' ? null : button.dataset.yearFilter ?? null;
       draw();
     }));
-    root.querySelectorAll<HTMLButtonElement>('[data-year-date]').forEach((button) => button.addEventListener('click', () => {
-      selectedDate = button.dataset.yearDate as DateKey;
-      switchView('today');
-    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-year-date]').forEach((button) => {
+      button.addEventListener('click', () => {
+        selectedDate = button.dataset.yearDate as DateKey;
+        switchView('today');
+      });
+      button.addEventListener('keydown', (event) => {
+        const amount = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' ? -7 : event.key === 'ArrowDown' ? 7 : 0;
+        if (!amount) return;
+        const date = button.dataset.yearDate as DateKey | undefined;
+        if (!date) return;
+        const nextDate = addDays(date, amount);
+        const nextButton = root.querySelector<HTMLButtonElement>(`[data-year-date="${nextDate}"]:not(:disabled)`);
+        if (!nextButton) return;
+        event.preventDefault();
+        nextButton.focus();
+      });
+    });
     root.querySelector<HTMLButtonElement>('[data-replay-year]')?.addEventListener('click', () => {
       if (replayTimer !== undefined) {
         window.clearInterval(replayTimer);
@@ -861,7 +871,7 @@ export function renderApp(root: HTMLElement): void {
       && (target.matches('input, textarea, select, [contenteditable="true"]') || target.closest('[contenteditable="true"]'));
     if (isEditing || event.altKey || event.ctrlKey || event.metaKey) return;
 
-    const shortcuts: Record<string, AppView> = { '1': 'today', '2': 'habits', '3': 'year', '4': 'insights', '5': 'milestones' };
+    const shortcuts: Record<string, AppView> = { '1': 'today', '2': 'habits', '3': 'year', '4': 'insights' };
     const nextView = shortcuts[event.key];
     if (nextView) {
       event.preventDefault();

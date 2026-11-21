@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101211" />
+    <meta name="description" content="A calmer way to build habits and see your progress with Veltrio." />
+    <title>Veltrio — Small steps. Stronger days.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Gabarito:wght@400;500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./src/product.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="site-nav" aria-label="Main navigation">
+        <a class="is-current" href="#home">Home</a>
+        <a href="#features">Features</a>
+        <a href="#inside">Welcome Inside</a>
+        <a href="#about">About</a>
+      </nav>
+    </header>
+    <div class="text-lens-cursor" aria-hidden="true"></div>
+    <canvas class="antigravity-field" aria-hidden="true"></canvas>
+    <main class="site-shell">
+      <section class="hero" id="home" aria-labelledby="hero-title">
+        <div class="hero-glow hero-glow--one" aria-hidden="true"></div>
+        <div class="hero-glow hero-glow--two" aria-hidden="true"></div>
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <div class="brand-lockup" aria-label="Veltrio">
+              <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 24 47 78c2 4 6 4 9 0l13-23" stroke="#8295A4" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="m29 24 18 27c2 4 7 5 10 0l12-27" stroke="#BEC99B" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="m57 53 26-42" stroke="#36D6AA" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Veltrio</span>
+            </div>
+            <a class="hero-eyebrow" href="#features"><span class="eyebrow-dot"></span> A calmer way to build good habits <span aria-hidden="true">↗</span></a>
+            <h1 id="hero-title">Small steps.<br /><span>Stronger days.</span></h1>
+            <p class="hero-description">Build routines that feel like yours. Keep your habits clear, notice your progress, and find your rhythm one day at a time.</p>
+            <div class="hero-actions">
+              <a class="action-primary" href="#inside">Explore Veltrio <span aria-hidden="true">→</span></a>
+              <button class="action-secondary" type="button">Sign up</button>
+            </div>
+            <p class="wave-hint"><span aria-hidden="true">✳</span> Move your cursor to gather the teal field · click to burst</p>
+          </div>
+
+          <div class="hero-showcase" aria-label="Veltrio Today app preview">
+            <div class="showcase-glow" aria-hidden="true"></div>
+            <div class="showcase-window">
+              <div class="window-topbar"><div class="window-dots"><i></i><i></i><i></i></div><span>veltrio · today</span><span class="window-menu">•••</span></div>
+              <img src="./src/product-showcase/today.png" alt="Veltrio Today view showing daily habit cards and progress" />
+            </div>
+            <div class="floating-note"><span class="note-check">✓</span><span><b>A little done today</b><small>4 of 6 habits complete</small></span><strong>67%</strong></div>
+            <div class="floating-orbit orbit-a" aria-hidden="true"><span>✦</span></div>
+            <div class="floating-orbit orbit-b" aria-hidden="true"><span>↗</span></div>
+          </div>
+        </div>
+        <a class="scroll-cue" href="#features"><span class="scroll-cue-arrow">↓</span><span>Scroll to explore</span></a>
+        <div class="hero-index"><span>01</span><i></i><span>05</span></div>
+      </section>
+
+      <section class="intro-section page-section" id="features">
+        <div class="section-heading reveal">
+          <p class="section-label">A LITTLE MORE CLARITY</p>
+          <h2>Your habits,<br /><span>all in one rhythm.</span></h2>
+          <p>From a quick daily check-in to the bigger picture, Veltrio gives your progress a place to grow.</p>
+        </div>
+        <div class="intro-visual reveal">
+          <div class="image-frame image-frame--wide"><img src="./src/product-showcase/habits.png" alt="Veltrio Habits view with the habit list and edit habit panel" loading="lazy" /></div>
+          <div class="visual-caption"><span>YOUR ROUTINE, YOUR WAY</span><span>01 — HABITS</span></div>
+        </div>
+        <div class="feature-points reveal">
+          <article><span class="point-number">01</span><div><h3>Make it personal</h3><p>Choose a rhythm, a color, and a goal that fit your day.</p></div><span class="point-arrow">↗</span></article>
+          <article><span class="point-number">02</span><div><h3>See the small wins</h3><p>Simple check-ins make consistency easy to notice.</p></div><span class="point-arrow">↗</span></article>
+          <article><span class="point-number">03</span><div><h3>Keep moving forward</h3><p>Build momentum without turning your life into a scoreboard.</p></div><span class="point-arrow">↗</span></article>
+        </div>
+      </section>
+
+      <section class="year-section page-section" id="year">
+        <div class="year-copy reveal"><p class="section-label">THE LONG VIEW</p><h2>Progress you<br />can <span>look back on.</span></h2><p>Every check-in becomes part of a year you can actually see. Find the patterns, celebrate the streaks, and keep going.</p><a class="text-link" href="#focus">See how it adds up <span>→</span></a></div>
+        <div class="year-visual reveal"><div class="image-frame image-frame--year"><img src="./src/product-showcase/year.png" alt="Veltrio Year view showing a full-year habit heatmap and summary" loading="lazy" /></div><div class="year-float"><span class="year-float-icon">✳</span><span><small>YOUR YEAR, IN VIEW</small><b>One day at a time.</b></span></div></div>
+      </section>
+
+      <section class="insights-section page-section" id="focus">
+        <div class="insights-visual reveal"><div class="image-frame image-frame--insights"><img src="./src/product-showcase/insights.png" alt="Veltrio Insights view with completion trends and habit comparisons" loading="lazy" /></div></div>
+        <div class="insights-copy reveal"><p class="section-label">NOTICE YOUR PATTERNS</p><h2>Numbers that<br /><span>tell your story.</span></h2><p>Turn your check-ins into clear, useful insights. See your strongest days and learn what helps your routines stick.</p><div class="insight-chips"><span>Weekly patterns</span><span>Habit trends</span><span>Gentle perspective</span></div></div>
+      </section>
+
+      <section class="inside-section page-section" id="inside">
+        <div class="inside-copy reveal"><p class="section-label">A GOOD PLACE TO BEGIN</p><h2>Welcome<br /><span>inside Veltrio.</span></h2><p>Set up a habit in seconds, make it yours, and start with the next small step.</p><a class="action-primary" href="./index.html">Continue to Veltrio <span aria-hidden="true">→</span></a><div class="inside-hbn">HBN <i>·</i> HABITS, BUILT NATURALLY</div></div>
+        <div class="inside-visual reveal"><div class="image-frame image-frame--modal"><img src="./src/product-showcase/new-habit.png" alt="Veltrio Add habit screen with habit preview, settings, ideas, and color choices" loading="lazy" /></div><div class="inside-sticker">Make it<br /><b>yours.</b></div></div>
+      </section>
+
+      <section class="about-section page-section" id="about">
+        <div class="about-mark reveal"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 24 47 78c2 4 6 4 9 0l13-23" stroke="#8295A4" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="m29 24 18 27c2 4 7 5 10 0l12-27" stroke="#BEC99B" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="m57 53 26-42" stroke="#36D6AA" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="about-copy reveal"><p class="section-label">WHY WE BUILT VELTRIO</p><h2>Progress should<br /><span>feel like yours.</span></h2><p>Veltrio makes habit building feel calm, personal, and easy to return to. We believe small, repeatable steps can make room for stronger days.</p></div>
+        <aside class="stack-card reveal" aria-label="Veltrio technology stack">
+          <div class="stack-card-top"><span>THE BUILD BEHIND IT</span><span>01 — 05</span></div>
+          <h3>Tools in a steady rhythm<span>Lightweight from code to launch.</span></h3>
+          <div class="tech-ticker" role="group" aria-label="Technology stack: TypeScript, Vite, HTML5, JavaScript, CSS. Component and design sources: React Bits, 21st.dev, Coolors, and Dribbble.">
+            <div class="tech-row tech-row--left" aria-hidden="true"><div class="tech-track">
+              <div class="tech-group"><span class="tech-chip"><img src="./src/product-showcase/tech/typescript.svg" alt="" />TypeScript</span><span class="tech-chip"><img src="./src/product-showcase/tech/vite.svg" alt="" />Vite</span><span class="tech-chip"><img src="./src/product-showcase/tech/html5.svg" alt="" />HTML5</span><span class="tech-chip"><img src="./src/product-showcase/tech/javascript.svg" alt="" />JavaScript</span><span class="tech-chip"><img src="./src/product-showcase/tech/css.svg" alt="" />CSS</span></div>
+              <div class="tech-group"><span class="tech-chip"><img src="./src/product-showcase/tech/typescript.svg" alt="" />TypeScript</span><span class="tech-chip"><img src="./src/product-showcase/tech/vite.svg" alt="" />Vite</span><span class="tech-chip"><img src="./src/product-showcase/tech/html5.svg" alt="" />HTML5</span><span class="tech-chip"><img src="./src/product-showcase/tech/javascript.svg" alt="" />JavaScript</span><span class="tech-chip"><img src="./src/product-showcase/tech/css.svg" alt="" />CSS</span></div>
+            </div></div>
+            <div class="tech-row tech-row--right" aria-label="Component and design sources" aria-hidden="true"><div class="tech-track">
+              <div class="tech-group"><span class="source-chip"><b>React Bits</b><small>Components</small></span><span class="source-chip"><b>21st.dev</b><small>Interactions</small></span><span class="source-chip"><b>Coolors</b><small>Color palette</small></span><span class="source-chip"><b>Dribbble</b><small>Visual reference</small></span></div>
+              <div class="tech-group"><span class="source-chip"><b>React Bits</b><small>Components</small></span><span class="source-chip"><b>21st.dev</b><small>Interactions</small></span><span class="source-chip"><b>Coolors</b><small>Color palette</small></span><span class="source-chip"><b>Dribbble</b><small>Visual reference</small></span></div>
+            </div></div>
+          </div>
+          <div class="stack-deploy"><span class="vercel-mark" aria-hidden="true">▲</span><span><small>DEPLOYED ON</small><b>Vercel</b></span><span class="stack-live"><i></i> LIVE</span></div>
+        </aside>
+      </section>
+
+      <footer class="site-footer"><a class="footer-brand" href="#home"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 24 47 78c2 4 6 4 9 0l13-23" stroke="#8295A4" stroke-width="12" stroke-linecap="round"/><path d="m29 24 18 27c2 4 7 5 10 0l12-27" stroke="#BEC99B" stroke-width="12" stroke-linecap="round"/><path d="m57 53 26-42" stroke="#36D6AA" stroke-width="13" stroke-linecap="round"/></svg> Veltrio</a><span>Crafted with ❤️ by Sam</span><a href="#home">Back to top ↑</a></footer>
+    </main>
+
+    <script>
+      const canvas = document.querySelector('.antigravity-field');
+      const ctx = canvas?.getContext('2d');
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const pointer = { x: 0.52, y: 0.55, tx: 0.52, ty: 0.55, active: false };
+      const particles = [];
+      const bursts = [];
+      let width = 0, height = 0, scale = 1, raf = 0, visible = true, start = performance.now();
+
+      function resizeField() {
+        if (!canvas || !ctx) return;
+        const previousWidth = width, previousHeight = height;
+        scale = Math.min(devicePixelRatio || 1, 1.5);
+        width = window.innerWidth; height = window.innerHeight;
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        canvas.style.width = `${width}px`; canvas.style.height = `${height}px`;
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        if (!particles.length) {
+          const count = Math.min(1500, Math.max(850, Math.round(width * height / 1400)));
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            particles.push({ x: Math.random() * width, y: Math.random() * height, vx: 0, vy: 0,
+              homeX: Math.random() * width, homeY: Math.random() * height, angle,
+              orbit: .72 + Math.random() * .6, phase: Math.random() * Math.PI * 2,
+              size: 1.35 + Math.random() * 2.1, depth: .5 + Math.random() * .5 });
+          }
+        } else {
+          for (const particle of particles) {
+            particle.x *= width / Math.max(previousWidth, 1); particle.homeX *= width / Math.max(previousWidth, 1);
+            particle.y *= height / Math.max(previousHeight, 1); particle.homeY *= height / Math.max(previousHeight, 1);
+          }
+        }
+        wakeField();
+      }
+      function drawParticles(now) {
+        raf = 0;
+        if (!ctx || !visible || document.hidden) return;
+        const time = (now - start) / 1000;
+        pointer.x += (pointer.tx - pointer.x) * .19;
+        pointer.y += (pointer.ty - pointer.y) * .19;
+        ctx.clearRect(0, 0, width, height);
+        const centerX = pointer.x * width;
+        const centerY = pointer.y * height;
+        const glowRadius = Math.min(width, height) * .34;
+        const glow = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, glowRadius);
+        glow.addColorStop(0, pointer.active ? 'rgba(54, 214, 170, .19)' : 'rgba(54, 214, 170, .07)');
+        glow.addColorStop(.45, 'rgba(54, 214, 170, .05)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
+
+        for (const particle of particles) {
+          const drift = reduceMotion ? 0 : Math.sin(time * .38 + particle.phase) * 3.5;
+          const homeX = (particle.homeX + drift + width) % width;
+          const homeY = (particle.homeY + Math.cos(time * .3 + particle.phase) * 2.5 + height) % height;
+          const distance = pointer.active ? Math.hypot(homeX - centerX, homeY - centerY) : Infinity;
+          const magnetRadius = Math.min(width * .28, height * .44, 430);
+          const magnet = Math.max(0, 1 - distance / magnetRadius);
+          const angle = particle.angle + (reduceMotion ? 0 : time * .12);
+          const ringRadius = Math.min(width, height) * (.14 + Math.sin(particle.phase + time * .8) * .01) * particle.orbit;
+          const targetX = homeX + (centerX + Math.cos(angle) * ringRadius - homeX) * magnet;
+          const targetY = homeY + (centerY + Math.sin(angle) * ringRadius - homeY) * magnet;
+          particle.x += (targetX - particle.x) * (.035 + magnet * .105);
+          particle.y += (targetY - particle.y) * (.035 + magnet * .105);
+
+          for (const burst of bursts) {
+            const dx = particle.x - burst.x, dy = particle.y - burst.y, d = Math.hypot(dx, dy) || 1;
+            const force = Math.max(0, 1 - d / burst.radius) * burst.power;
+            particle.vx += dx / d * force * .018;
+            particle.vy += dy / d * force * .018;
+          }
+          particle.x += particle.vx; particle.y += particle.vy;
+          particle.vx *= .94; particle.vy *= .94;
+
+          const alpha = (.22 + magnet * .72) * particle.depth;
+          const radius = particle.size * (1 + magnet * 1.15) * particle.depth;
+          ctx.beginPath();
+          ctx.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${particle.depth > .78 ? '132, 255, 213' : '54, 214, 170'}, ${alpha})`;
+          if (magnet > .45) { ctx.shadowColor = 'rgba(54, 214, 170, .8)'; ctx.shadowBlur = 8 + magnet * 9; }
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        for (const burst of bursts) {
+          const life = Math.max(0, 1 - burst.age / .9);
+          const radius = burst.age * 360;
+          ctx.beginPath(); ctx.arc(burst.x, burst.y, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(93, 255, 205, ${life * .38})`;
+          ctx.lineWidth = 1 + life * 2; ctx.shadowColor = 'rgba(54, 214, 170, .7)'; ctx.shadowBlur = 14 * life;
+          ctx.stroke(); ctx.shadowBlur = 0;
+          burst.age += .016; burst.power *= .9;
+        }
+        while (bursts.length && bursts[0].age > .9) bursts.shift();
+        if (!reduceMotion || bursts.length || pointer.active) wakeField();
+      }
+      function wakeField() { if (!raf && visible && !document.hidden && ctx) raf = requestAnimationFrame(drawParticles); }
+      document.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch') return;
+        pointer.tx = event.clientX / Math.max(window.innerWidth, 1);
+        pointer.ty = event.clientY / Math.max(window.innerHeight, 1);
+        pointer.active = true; wakeField();
+      });
+      window.addEventListener('blur', () => { pointer.active = false; wakeField(); });
+      document.addEventListener('pointerdown', event => {
+        if (reduceMotion) return;
+        if (bursts.length >= 4) bursts.shift();
+        bursts.push({ x: event.clientX, y: event.clientY, age: 0, radius: Math.min(width, height) * .3, power: 1 });
+        for (const particle of particles) {
+          const dx = particle.x - event.clientX, dy = particle.y - event.clientY, d = Math.hypot(dx, dy) || 1;
+          const force = Math.max(0, 1 - d / Math.min(width, height) * .3) * 4.5;
+          particle.vx += dx / d * force; particle.vy += dy / d * force;
+        }
+        wakeField();
+      });
+      if (canvas && ctx) {
+        window.addEventListener('resize', resizeField, { passive: true });
+        resizeField();
+        document.addEventListener('visibilitychange', () => { visible = !document.hidden; wakeField(); });
+      }
+
+      const textLensCursor = document.querySelector('.text-lens-cursor');
+      if (textLensCursor && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        let cursorX = -40, cursorY = -40, targetX = -40, targetY = -40, cursorFrame = 0;
+        const moveCursor = () => {
+          cursorX += (targetX - cursorX) * .34;
+          cursorY += (targetY - cursorY) * .34;
+          textLensCursor.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0) translate(-50%, -50%)`;
+          if (Math.abs(targetX - cursorX) + Math.abs(targetY - cursorY) > .35) cursorFrame = requestAnimationFrame(moveCursor);
+          else cursorFrame = 0;
+        };
+        document.addEventListener('pointermove', event => {
+          if (event.pointerType === 'touch') return;
+          const element = document.elementFromPoint(event.clientX, event.clientY);
+          const onInteractive = element?.closest('a, button, input, select, textarea, [role="button"]');
+          const caret = !onInteractive && (document.caretRangeFromPoint?.(event.clientX, event.clientY)
+            || document.caretPositionFromPoint?.(event.clientX, event.clientY));
+          const textNode = caret?.startContainer || caret?.offsetNode;
+          const isText = Boolean(textNode?.nodeType === Node.TEXT_NODE && textNode.textContent.trim());
+          targetX = event.clientX; targetY = event.clientY;
+          textLensCursor.classList.toggle('is-visible', isText);
+          document.body.classList.toggle('has-inverted-cursor', isText);
+          if (isText && !cursorFrame) cursorFrame = requestAnimationFrame(moveCursor);
+        }, { passive: true });
+        document.addEventListener('pointerleave', () => {
+          textLensCursor.classList.remove('is-visible');
+          document.body.classList.remove('has-inverted-cursor');
+        });
+      }
+
+      const navLinks = [...document.querySelectorAll('.site-nav a[href^="#"]')];
+      const navTargets = ['home', 'features', 'inside', 'about'].map(id => document.getElementById(id));
+      let navFrame = 0;
+      const updateNav = () => {
+        navFrame = 0;
+        const marker = window.scrollY + Math.min(window.innerHeight * .42, 280);
+        let activeId = 'home';
+        if (navTargets[1] && marker >= navTargets[1].offsetTop) activeId = 'features';
+        if (navTargets[2] && marker >= navTargets[2].offsetTop) activeId = 'inside';
+        if (navTargets[3] && marker >= navTargets[3].offsetTop) activeId = 'about';
+        navLinks.forEach(link => link.classList.toggle('is-current', link.hash === `#${activeId}`));
+      };
+      const scheduleNavUpdate = () => {
+        if (!navFrame) navFrame = requestAnimationFrame(updateNav);
+      };
+      window.addEventListener('scroll', scheduleNavUpdate, { passive: true });
+      window.addEventListener('resize', scheduleNavUpdate);
+      updateNav();
+      if ('IntersectionObserver' in window) {
+        const revealObserver = new IntersectionObserver(entries => entries.forEach(entry => {
+          if (entry.isIntersecting) { entry.target.classList.add('is-visible'); revealObserver.unobserve(entry.target); }
+        }), { threshold: .12 });
+        document.querySelectorAll('.reveal').forEach(item => revealObserver.observe(item));
+      }
+    </script>
+  </body>
+</html>

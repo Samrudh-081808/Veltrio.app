@@ -16,11 +16,16 @@ export function renderHeader(activeView: AppView): string {
           <span>Veltrio</span>
         </a>
         <nav class="primary-nav" aria-label="Main navigation">
-          ${tabs.map(({ id, label, icon }) => `
-            <button class="nav-tab ${activeView === id ? 'is-active' : ''}" type="button" data-view="${id}" ${activeView === id ? 'aria-current="page"' : ''}>
-              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span>${label}</span>
-            </button>
-          `).join('')}
+          ${tabs.map(({ id, label, icon }) => {
+            const comingSoon = id === 'milestones';
+            const tooltipText = ({ today: 'Today’s habits', habits: 'Manage habits', year: 'Yearly progress', insights: 'Habit insights', milestones: 'Coming soon' } as const)[id];
+            return `
+              <button class="nav-tab ${activeView === id && !comingSoon ? 'is-active' : ''} ${comingSoon ? 'nav-tab--coming-soon' : ''}" type="button" aria-describedby="nav-tooltip-${id}" ${comingSoon ? 'aria-disabled="true" aria-label="Milestones, coming soon"' : `data-view="${id}" ${activeView === id ? 'aria-current="page"' : ''}`}>
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span>${label}</span>
+                <span class="nav-tab-tooltip" id="nav-tooltip-${id}" role="tooltip">${tooltipText}</span>
+              </button>
+            `;
+          }).join('')}
         </nav>
       </div>
 

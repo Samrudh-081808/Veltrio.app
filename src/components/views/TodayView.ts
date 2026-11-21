@@ -1,6 +1,6 @@
 import type { Habit } from '../../features/habits/habit-types';
 import type { DateKey, HabitLog } from '../../features/habits/habit-types';
-import { addDays, completedTaskCount, currentStreak, dueHabits, fromDateKey, isScheduledOn, longestStreak, perfectDayCount, perfectStreakCount, progressOn, scheduleLabel, toDateKey } from '../../features/habits/habit-calculations';
+import { addDays, completedTaskCount, currentStreak, dueHabits, fromDateKey, isScheduledOn, longestStreak, perfectDayCount, perfectStreakCount, progressOn, toDateKey } from '../../features/habits/habit-calculations';
 import { renderProgressRing } from '../ui/ProgressRing';
 import { panel } from '../ui/Panel';
 import { renderHabitIcon } from '../ui/HabitIcon';
@@ -120,15 +120,15 @@ function renderHabitCard(habit: Habit, logs: HabitLog, date: DateKey, dateItems:
         const state = complete ? 'is-complete' : !scheduled ? 'is-not-due' : isFuture ? 'is-upcoming' : item.key < todayKey ? 'is-missed' : 'is-scheduled';
         return `<span class="week-day ${item.key === todayKey ? 'is-today' : ''}" title="${item.key}: ${complete ? 'done' : scheduled ? item.key > date ? 'upcoming' : 'due' : 'not scheduled'}"><small>${item.day}</small><i class="${state}"></i></span>`;
       }).join('')}</div>
-      <div class="habit-card__meta">${habit.timeOfDay.toUpperCase()} · ${scheduleLabel(habit.scheduleDays)}</div>
+      <div class="habit-card__meta">${habit.timeOfDay.toUpperCase()} · ${habit.scheduleDays.length} ${habit.scheduleDays.length === 1 ? 'DAY' : 'DAYS'}/WEEK</div>
       <h2>${habit.name}</h2>
       <small class="habit-done-time ${doneTime ? 'is-visible' : ''}" ${doneTime ? '' : 'aria-hidden="true"'}>${doneTime ? `Done at ${doneTime} ✓` : 'Done at 00:00 ✓'}</small>
       <div class="habit-card__bottom ${habit.type === 'check' ? 'habit-card__bottom--check' : `habit-card__bottom--${habit.type}`} ">
         ${habit.type === 'check'
           ? `<span class="habit-check-label ${done ? 'is-done' : ''}">${done ? '✓ Done' : 'Not done yet'}</span>`
-          : `<div class="habit-progress-info"><span class="habit-progress-label">${progress.value} / ${habit.target} ${progressUnit}</span><div class="habit-progress-track" role="progressbar" aria-label="${habit.name} progress" aria-valuenow="${Math.min(progress.value, habit.target)}" aria-valuemin="0" aria-valuemax="${habit.target}" aria-valuetext="${progress.value} / ${habit.target} ${progressUnit}"><span class="habit-progress-fill" style="width:${progressPercent}%"></span></div></div>`}
+          : `<div class="habit-progress-info ${habit.type === 'count' && progress.value > habit.target ? 'is-over-target' : ''}"><span class="habit-progress-label">${progress.value} / ${habit.target} ${progressUnit}${habit.type === 'count' && progress.value > habit.target ? ` <span class="over-target-label">+${progress.value - habit.target} over</span>` : ''}</span><div class="habit-progress-track" role="progressbar" aria-label="${habit.name} progress" aria-valuenow="${Math.min(progress.value, habit.target)}" aria-valuemin="0" aria-valuemax="${habit.target}" aria-valuetext="${progress.value} / ${habit.target} ${progressUnit}${progress.value > habit.target ? `, ${progress.value - habit.target} over target` : ''}"><span class="habit-progress-fill" style="width:${progressPercent}%"></span></div></div>`}
         ${habit.type === 'count' ? `<button class="round-control quantity-decrement" type="button" data-action="decrement" data-habit-id="${habit.id}" aria-label="Decrease ${habit.name}" ${progress.value <= 0 ? 'disabled' : ''}><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button><button class="round-control quantity-increment ${isAtTarget ? 'is-at-target' : ''}" type="button" data-action="increment" data-habit-id="${habit.id}" aria-label="Increase ${habit.name}">${isAtTarget ? '<span class="quantity-at-target" aria-hidden="true">✓</span>' : ''}<svg class="control-icon quantity-plus" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>` : ''}
-        ${habit.type !== 'count' ? `<button class="complete-button ${done ? 'is-checked' : ''}" type="button" data-action="toggle" data-habit-id="${habit.id}" aria-label="${done ? 'Long press to mark ' + habit.name + ' not done' : 'Mark ' + habit.name + ' done'}">✓</button>` : ''}
+        ${habit.type !== 'count' ? `<button class="complete-button ${done ? 'is-checked' : ''}" type="button" data-action="toggle" data-habit-id="${habit.id}" aria-label="${done ? 'Long press to mark ' + habit.name + ' not done' : 'Mark ' + habit.name + ' done'}"><span class="complete-button__icon" aria-hidden="true">✓</span><span class="complete-button__hint" aria-hidden="true">Mark done</span></button>` : ''}
       </div>
     </article>
   `;

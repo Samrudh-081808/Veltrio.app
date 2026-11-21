@@ -3,7 +3,7 @@ import type { DateKey, Habit, HabitLog } from '../../features/habits/habit-types
 import { renderHabitIcon } from '../ui/HabitIcon';
 
 const monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-export type YearSelection = { mode: 'year'; year: number } | { mode: 'range'; startYear: number; endYear: number } | { mode: 'all-time' };
+export type YearSelection = { mode: 'year'; year: number };
 export const milestones = [
   { label: 'One-week streak', kind: 'streak', goal: 7, color: 'var(--color-coral)' },
   { label: '30-day streak', kind: 'streak', goal: 30, color: 'var(--color-coral)' },
@@ -46,36 +46,33 @@ export function renderYearStatsPanel(habits: Habit[], logs: HabitLog, date: Date
   return `<section class="panel year-stats-panel"><div class="year-summary-heading"><span class="eyebrow">${heading}</span></div><div class="year-stats">${rail}</div><div class="month-chart-title eyebrow" title="Completion rate: completed scheduled habits divided by habits due">${graphHeading} · % OF DUE</div><div class="month-bars" aria-label="${graphHeading.toLowerCase()}, completed scheduled habits divided by habits due">${chartBars.map((item) => `<div class="month-bar-column" title="${item.title}"><i style="height:${item.rate}%"></i><span>${item.label}</span></div>`).join('')}</div></section>`;
 }
 
-export function renderYearView(habits: Habit[], logs: HabitLog, _date: DateKey, filterId: string | null, revealDay?: number, replayRunning = false, selection?: YearSelection, selectorOpen = false, selectorMode?: YearSelection['mode']): string {
+export function renderYearView(habits: Habit[], logs: HabitLog, _date: DateKey, filterId: string | null, revealDay?: number, replayRunning = false, selection?: YearSelection, selectorOpen = false): string {
   const currentYear = new Date().getFullYear();
   const today = toDateKey(new Date());
   const firstHabitYear = habits.length ? Math.min(...habits.map((habit) => Number(habit.createdOn.slice(0, 4)))) : currentYear;
   const firstLogYear = Object.entries(logs).filter(([day, entries]) => day <= toDateKey(new Date()) && Object.values(entries).some((value) => value > 0)).reduce((earliest, [day]) => Math.min(earliest, Number(day.slice(0, 4))), currentYear);
   const registrationYear = Math.min(firstHabitYear, firstLogYear, currentYear);
   const activeSelection: YearSelection = selection ?? { mode: 'year', year: currentYear };
-  const openMode = selectorMode ?? activeSelection.mode;
-  const rawStart = activeSelection.mode === 'all-time' ? registrationYear : activeSelection.mode === 'range' ? activeSelection.startYear : activeSelection.year;
-  const rawEnd = activeSelection.mode === 'all-time' ? currentYear : activeSelection.mode === 'range' ? activeSelection.endYear : activeSelection.year;
+  const rawStart = activeSelection.year;
+  const rawEnd = activeSelection.year;
   const startYear = Math.max(registrationYear, Math.min(currentYear, rawStart));
   const endYear = Math.max(startYear, Math.min(currentYear, rawEnd));
   const years = Array.from({ length: endYear - startYear + 1 }, (_, index) => startYear + index);
-  const label = activeSelection.mode === 'all-time' ? 'All time' : startYear === endYear ? `${startYear}` : `${startYear}–${endYear}`;
+  const label = startYear === endYear ? `${startYear}` : `${startYear}–${endYear}`;
   const options = Array.from({ length: currentYear - registrationYear + 1 }, (_, index) => currentYear - index);
-  const menu = openMode === 'year'
-    ? `<label class="year-selector-field"><span>Year</span><select data-year-single>${options.map((year) => `<option value="${year}" ${year === startYear ? 'selected' : ''}>${year}</option>`).join('')}</select></label><button class="year-selector-apply" type="button" data-year-apply>Show year</button>`
-    : openMode === 'range'
-      ? `<div class="year-selector-range"><label class="year-selector-field"><span>From</span><select data-year-start>${options.slice().reverse().map((year) => `<option value="${year}" ${year === startYear ? 'selected' : ''}>${year}</option>`).join('')}</select></label><label class="year-selector-field"><span>To</span><select data-year-end>${options.map((year) => `<option value="${year}" ${year === endYear ? 'selected' : ''}>${year}</option>`).join('')}</select></label></div><button class="year-selector-apply" type="button" data-year-apply>Show range</button>`
-      : `<p class="year-selector-note">${registrationYear}–${currentYear}, from your first recorded habit or check-in.</p><button class="year-selector-apply" type="button" data-year-apply data-year-all-time>Show all time</button>`;
-  const selector = `<div class="year-selector"><button class="year-selector-trigger" type="button" data-year-selector-toggle aria-expanded="${selectorOpen}"><span>${label}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div class="year-selector-menu" ${selectorOpen ? '' : 'hidden'}><div class="year-selector-modes"><button type="button" class="${openMode === 'year' ? 'is-active' : ''}" data-year-mode="year" aria-pressed="${openMode === 'year'}">Year</button><button type="button" class="${openMode === 'range' ? 'is-active' : ''}" data-year-mode="range" aria-pressed="${openMode === 'range'}">Range</button><button type="button" class="${openMode === 'all-time' ? 'is-active' : ''}" data-year-mode="all-time" aria-pressed="${openMode === 'all-time'}">All time</button></div>${menu}</div></div>`;
+  const selectorControl = `<div class="year-selector"><button class="year-selector-trigger" type="button" data-year-selector-toggle aria-expanded="${selectorOpen}"><span>${label}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div class="year-selector-menu" ${selectorOpen ? '' : 'hidden'}><label class="year-selector-field"><span>Year</span><select data-year-single>${options.map((year) => `<option value="${year}" ${year === startYear ? 'selected' : ''}>${year}</option>`).join('')}</select></label><button class="year-selector-apply" type="button" data-year-apply>Show year</button></div></div>`;
+  const selector = `<div class="year-selector-nav"><button type="button" data-year-shift="-1" data-year-min="${registrationYear}" data-year-max="${currentYear}" aria-label="Previous year" title="Previous year" ${startYear <= registrationYear ? 'disabled' : ''}>&lsaquo;</button>${selectorControl}<button type="button" data-year-shift="1" data-year-min="${registrationYear}" data-year-max="${currentYear}" aria-label="Next year" title="Next year" ${endYear >= currentYear ? 'disabled' : ''}>&rsaquo;</button></div>`;
+  const summaryStrip = renderYearSummaryStrip(habits, logs, filterId, startYear, endYear, currentYear);
   const heatmaps = years.map((year, index) => {
     const yearEnd = year === currentYear ? today : `${year}-12-31` as DateKey;
-    return renderYearHeatmap(habits, logs, yearEnd, filterId, activeSelection.mode === 'year' ? revealDay : undefined, replayRunning && activeSelection.mode === 'year', index === 0, activeSelection.mode === 'year', selector);
+    return renderYearHeatmap(habits, logs, yearEnd, filterId, activeSelection.mode === 'year' ? revealDay : undefined, replayRunning && activeSelection.mode === 'year', index === 0, activeSelection.mode === 'year', selector, index === 0 ? summaryStrip : '');
   }).join('');
   return `<div class="year-view-scroll ${years.length === 1 ? 'is-single-year' : ''}">${heatmaps}</div>`;
 }
 
-function renderYearHeatmap(habits: Habit[], logs: HabitLog, date: DateKey, filterId: string | null, revealDay: number | undefined, replayRunning: boolean, showFilters: boolean, showReplay: boolean, selector: string): string {
+function renderYearHeatmap(habits: Habit[], logs: HabitLog, date: DateKey, filterId: string | null, revealDay: number | undefined, replayRunning: boolean, showFilters: boolean, showReplay: boolean, selector: string, summaryStrip: string): string {
   const year = fromDateKey(date).getFullYear();
+  const today = toDateKey(new Date());
   const start = `${year}-01-01` as DateKey;
   const selectedHabit = habits.find((habit) => habit.id === filterId) ?? null;
   const endOfView = revealDay === undefined ? date : addDays(start, Math.max(0, Math.min(revealDay, dayOfYearOffset(date)) - 1));
@@ -92,16 +89,26 @@ function renderYearHeatmap(habits: Habit[], logs: HabitLog, date: DateKey, filte
     const monthKey = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
     const monthDates = Array.from({ length: daysInMonth }, (_, index) => `${monthKey}-${String(index + 1).padStart(2, '0')}` as DateKey);
     const available = monthDates.filter((day) => day <= endOfView);
-    let due = 0;
-    let complete = 0;
+    let trackedDays = 0;
+    let perfectDays = 0;
     const cells = Array.from({ length: 31 }, (_, dayIndex) => {
       const dayKey = monthDates[dayIndex];
       if (!dayKey) return '<span class="heat-cell is-calendar-gap"></span>';
-      if (dayKey > date) return '<span class="heat-cell is-future"></span>';
-      if (dayKey > endOfView) return '<span class="heat-cell is-replay-hidden"></span>';
+      const dayDate = fromDateKey(dayKey);
+      const weekday = dayDate.toLocaleDateString('en-GB', { weekday: 'short' });
+      const shortMonth = dayDate.toLocaleDateString('en-GB', { month: 'short' });
+      if (dayKey > date) {
+        const futureLabel = `${weekday} ${dayIndex + 1} ${shortMonth}: future date`;
+        return `<button class="heat-cell is-future" type="button" disabled aria-label="${futureLabel}" title="${futureLabel}"></button>`;
+      }
+      if (dayKey > endOfView) {
+        const replayLabel = `${weekday} ${dayIndex + 1} ${shortMonth}: hidden until replay reaches this date`;
+        return `<button class="heat-cell is-replay-hidden" type="button" disabled aria-label="${replayLabel}" title="${replayLabel}"></button>`;
+      }
 
       let fraction = 0;
       let isDue = false;
+      let isPerfect = false;
       let dayDue = 0;
       let dayComplete = 0;
       if (selectedHabit) {
@@ -110,20 +117,25 @@ function renderYearHeatmap(habits: Habit[], logs: HabitLog, date: DateKey, filte
         fraction = state.fraction;
         dayDue = state.scheduled ? 1 : 0;
         dayComplete = state.complete ? 1 : 0;
+        isPerfect = state.complete;
       } else {
         const daySummary = dailySummary(habits, logs, dayKey);
         isDue = daySummary.due > 0;
         fraction = daySummary.fraction;
         dayDue = daySummary.due;
         dayComplete = daySummary.complete;
+        isPerfect = daySummary.perfect;
       }
-      if (isDue) due += 1;
-      if (isDue && fraction >= 1) complete += 1;
-      const intensity = selectedHabit ? fraction >= 1 ? 4 : 0 : fraction >= 1 ? 4 : fraction > .66 ? 3 : fraction > .33 ? 2 : fraction > 0 ? 1 : 0;
-      const title = `${monthName} ${dayIndex + 1}: ${dayComplete} of ${dayDue} due habits done${isDue ? ` · ${Math.round(fraction * 100)}%` : ' · no habits due'}`;
-      return `<button class="heat-cell heat-level-${intensity} ${isDue ? 'is-due' : ''} ${selectedHabit ? 'is-habit-filter' : ''}" type="button" data-year-date="${dayKey}" title="${title}" aria-label="${title}"></button>`;
+      if (isDue) trackedDays += 1;
+      if (isDue && isPerfect) perfectDays += 1;
+      const intensity = fraction >= 1 ? 5 : fraction >= .76 ? 4 : fraction >= .51 ? 3 : fraction >= .26 ? 2 : fraction > 0 ? 1 : 0;
+      const isToday = dayKey === today;
+      const isWeekend = dayDate.getDay() === 0 || dayDate.getDay() === 6;
+      const label = `${weekday} ${dayIndex + 1} ${shortMonth}: ${dayComplete} of ${dayDue} done`;
+      const title = `${label}${isDue ? ` · ${Math.round(fraction * 100)}%${isPerfect ? ' · perfect day' : ''}` : ' · no habits due'}`;
+      return `<button class="heat-cell heat-level-${intensity} ${isDue ? 'is-due' : ''} ${isDue && !dayComplete ? 'is-missed' : ''} ${isToday ? 'is-today' : ''} ${isWeekend ? 'is-weekend' : ''} ${selectedHabit ? 'is-habit-filter' : ''}" type="button" data-year-date="${dayKey}" title="${title}" aria-label="${label}" aria-current="${isToday ? 'date' : 'false'}"></button>`;
     }).join('');
-    const monthRate = due === 0 ? 0 : Math.round((complete / due) * 100);
+    const monthRate = trackedDays === 0 ? 0 : Math.round((perfectDays / trackedDays) * 100);
     return `<div class="heat-row"><span class="heat-month">${monthName}</span><div class="heat-days">${cells}</div><span class="heat-percent">${available.length ? `${monthRate}%` : ''}</span></div>`;
   }).join('');
 
@@ -134,17 +146,64 @@ function renderYearHeatmap(habits: Habit[], logs: HabitLog, date: DateKey, filte
     <div class="year-layout" style="--year-heat:${selectedHabit?.color ?? 'var(--color-lime)'}">
         <section class="panel year-heat-panel">
           <div class="year-heading">
-            <div><span class="eyebrow">${selectedHabit ? escapeHtml(selectedHabit.name.toUpperCase()) : 'ALL HABITS'} · DAY ${dayOfYearOffset(date)}</span><h1>${year}</h1><p>${checkinsForHeading.toLocaleString()} ${selectedHabit ? 'days done' : 'check-ins'} in this year${isReplaying ? ' · REPLAYING' : ''}</p></div>
+            <div><span class="eyebrow">${selectedHabit ? escapeHtml(selectedHabit.name.toUpperCase()) : 'ALL HABITS'} · DAY ${dayOfYearOffset(date)}</span><h1>${year}<button class="year-help" type="button" aria-label="Year heatmap help" data-veltrio-tooltip="Select a day to open Today and correct its habit check-ins. Use arrow keys to move one day or one week.">?</button></h1><p>${checkinsForHeading.toLocaleString()} ${selectedHabit ? 'days done' : 'check-ins'} in this year${isReplaying ? ' · REPLAYING' : ''}</p></div>
             <div class="year-actions">${showFilters ? selector : ''}${showReplay ? `<button class="replay-button" type="button" data-replay-year>${isReplaying ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg> Pause replay' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l9.2 5.2a1 1 0 0 1 0 1.8l-9.2 5.2c-.7.4-1.6-.1-1.6-.9z"/></svg> Replay the year'}</button>` : ''}</div>
           </div>
-          ${showFilters ? `<div class="year-filters">${filters}<button class="year-edit" type="button" aria-label="Edit habits" data-view="habits">✎</button></div>` : ''}
+          ${showFilters ? `<div class="year-filters">${filters}</div>` : ''}
           <div class="heatmap-wrap">
-            <div class="heat-axis"><span></span><div>${Array.from({ length: 16 }, (_, index) => `<span>${index * 2 + 1}</span>`).join('')}</div><span></span></div>
+            <div class="heat-axis"><span></span><div>${Array.from({ length: 16 }, (_, index) => `<span>${index * 2 + 1}</span>`).join('')}</div><span class="heat-percent-heading" title="Share of tracked days when every scheduled habit was completed">Perfect days %</span></div>
             <div class="heatmap-grid">${rows}</div>
           </div>
-          <div class="heatmap-legend">${selectedHabit ? '<span>NOT DONE</span><i class="heat-state-off"></i><span>DONE</span><i class="heat-state-on"></i>' : '<span>LESS</span><i class="heat-level-0"></i><i class="heat-level-1"></i><i class="heat-level-2"></i><i class="heat-level-3"></i><i class="heat-level-4"></i><span>PERFECT</span>'}<small>Click a day to open it and correct it</small></div>
+          <div class="heatmap-legend">${selectedHabit ? '<span>NOT DONE</span><i class="heat-state-off"></i><span>DONE</span><i class="heat-state-on"></i>' : '<span>LESS</span><i class="heat-level-0"></i><i class="heat-level-1"></i><i class="heat-level-2"></i><i class="heat-level-3"></i><i class="heat-level-4"></i><i class="heat-level-5"></i><span>PERFECT</span>'}</div>
+          ${summaryStrip}
     </div>
   `;
+}
+
+function renderYearSummaryStrip(habits: Habit[], logs: HabitLog, filterId: string | null, fromYear: number, toYear: number, currentYear: number): string {
+  const today = toDateKey(new Date());
+  const from = `${fromYear}-01-01` as DateKey;
+  const through = toYear === currentYear ? today : `${toYear}-12-31` as DateKey;
+  const selectedHabit = habits.find((habit) => habit.id === filterId) ?? null;
+  let perfectDays = 0;
+  let currentPerfectRun = 0;
+  let longestPerfectRun = 0;
+  for (let day = from; day <= through; day = addDays(day, 1)) {
+    const perfect = selectedHabit
+      ? progressOn(selectedHabit, logs, day).complete
+      : dailySummary(habits, logs, day).perfect;
+    if (perfect) {
+      perfectDays += 1;
+      currentPerfectRun += 1;
+      longestPerfectRun = Math.max(longestPerfectRun, currentPerfectRun);
+    } else currentPerfectRun = 0;
+  }
+  const scope = selectedHabit ? [selectedHabit] : habits;
+  const currentMonthStart = `${today.slice(0, 7)}-01` as DateKey;
+  const previousMonthEnd = addDays(currentMonthStart, -1);
+  const previousMonthStart = `${previousMonthEnd.slice(0, 7)}-01` as DateKey;
+  const monthRate = (start: DateKey, end: DateKey): number => {
+    const totals = completionTotals(scope, logs, start, end);
+    return totals.due ? Math.round(totals.complete / totals.due * 100) : 0;
+  };
+  let bestMonth = '—';
+  let bestRate = -1;
+  for (let month = from; month <= through;) {
+    const monthStart = `${month.slice(0, 7)}-01` as DateKey;
+    const monthDate = fromDateKey(monthStart);
+    monthDate.setMonth(monthDate.getMonth() + 1, 0);
+    const monthEnd = toDateKey(monthDate) < through ? toDateKey(monthDate) : through;
+    const rate = monthRate(monthStart, monthEnd);
+    if (rate > bestRate) {
+      bestRate = rate;
+      bestMonth = fromDateKey(monthStart).toLocaleDateString('en-GB', { month: 'short' });
+    }
+    month = addDays(monthEnd, 1);
+  }
+  const streak = selectedHabit
+    ? longestStreak(selectedHabit, logs, from, through)
+    : Math.max(0, ...habits.map((habit) => longestStreak(habit, logs, from, through)));
+  return `<div class="year-summary-strip"><div><span>Perfect days</span><strong>${perfectDays.toLocaleString()}</strong></div><div><span>Longest streak</span><strong>${streak} days</strong></div><div><span>Best month</span><strong>${bestMonth}${bestRate >= 0 ? ` · ${bestRate}%` : ''}</strong></div><div><span>This month vs last</span><strong>${monthRate(currentMonthStart, today)}% <small>vs</small> ${monthRate(previousMonthStart, previousMonthEnd)}%</strong></div></div>`;
 }
 
 function periodStart(period: 'yearly' | 'monthly' | 'weekly' | 'daily' | 'all-time', date: DateKey, habits: Habit[], logs: HabitLog): DateKey {
