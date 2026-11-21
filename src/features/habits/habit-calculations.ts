@@ -27,7 +27,18 @@ export function weekdayForDate(key: DateKey): Weekday {
 }
 
 export function isScheduledOn(habit: Habit, date: DateKey): boolean {
-  return date >= habit.createdOn && habit.scheduleDays.includes(weekdayForDate(date));
+  const settings = settingsOn(habit, date);
+  const paused = habit.pausePeriods?.some((period) => date >= period.start && (!period.end || date <= period.end)) ?? false;
+  const archived = habit.archivePeriods?.some((period) => date >= period.start && (!period.end || date <= period.end)) ?? false;
+  return date >= habit.createdOn && !paused && !archived && settings.scheduleDays.includes(weekdayForDate(date));
+}
+
+export function settingsOn(habit: Habit, date: DateKey): { target: number; scheduleDays: Weekday[] } {
+  const setting = [...(habit.settingsHistory ?? [])]
+    .filter((item) => item.effectiveFrom <= date)
+    .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
+    .at(-1);
+  return setting ?? { target: habit.target, scheduleDays: habit.scheduleDays };
 }
 
 export function valueOn(logs: HabitLog, habitId: string, date: DateKey): number {
@@ -36,7 +47,7 @@ export function valueOn(logs: HabitLog, habitId: string, date: DateKey): number 
 
 export function progressOn(habit: Habit, logs: HabitLog, date: DateKey): HabitDayProgress {
   const scheduled = isScheduledOn(habit, date);
-  const target = Math.max(1, habit.target);
+  const target = Math.max(1, settingsOn(habit, date).target);
   const value = valueOn(logs, habit.id, date);
   const fraction = Math.min(1, value / target);
 
@@ -66,8 +77,53 @@ export function dailySummary(habits: Habit[], logs: HabitLog, date: DateKey): Da
     complete,
     fraction: due.length === 0 ? 0 : complete / due.length,
     perfect,
-    points: complete * 10 + (perfect ? 20 : 0),
   };
+}
+
+/** Completed scheduled habits through a date; each completed habit/day counts as one task. */
+export function completedTaskCount(habits: Habit[], logs: HabitLog, through: DateKey): number {
+  let total = 0;
+  for (const [date, values] of Object.entries(logs)) {
+    if (date > through) continue;
+    for (const habit of habits) {
+      if ((values[habit.id] ?? 0) > 0 && progressOn(habit, logs, date as DateKey).complete) total += 1;
+    }
+  }
+  return total;
+}
+
+/** A perfect day has at least one habit due and every due habit completed. */
+export function isPerfectDay(habits: Habit[], logs: HabitLog, date: DateKey): boolean {
+  return dailySummary(habits, logs, date).perfect;
+}
+
+export function perfectDayCount(habits: Habit[], logs: HabitLog, from: DateKey, through: DateKey): number {
+  let count = 0;
+  for (let date = from; date <= through; date = addDays(date, 1)) {
+    if (isPerfectDay(habits, logs, date)) count += 1;
+  }
+  return count;
+}
+
+export function longestPerfectStreak(habits: Habit[], logs: HabitLog, from: DateKey, through: DateKey): number {
+  let longest = 0;
+  let current = 0;
+  for (let date = from; date <= through; date = addDays(date, 1)) {
+    current = isPerfectDay(habits, logs, date) ? current + 1 : 0;
+    longest = Math.max(longest, current);
+  }
+  return longest;
+}
+
+export function completionTotals(habits: Habit[], logs: HabitLog, from: DateKey, through: DateKey): { due: number; complete: number } {
+  let due = 0;
+  let complete = 0;
+  for (let date = from; date <= through; date = addDays(date, 1)) {
+    const summary = dailySummary(habits, logs, date);
+    due += summary.due;
+    complete += summary.complete;
+  }
+  return { due, complete };
 }
 
 export function completionRate(
@@ -91,7 +147,7 @@ export function completionRate(
 /** Consecutive scheduled completions ending today or the most recent scheduled day. */
 export function currentStreak(habit: Habit, logs: HabitLog, today: DateKey): number {
   let cursor = today;
-  if (isScheduledOn(habit, cursor) && !progressOn(habit, logs, cursor).complete) {
+  if (!progressOn(habit, logs, cursor).complete) {
     cursor = addDays(cursor, -1);
   }
 
@@ -122,9 +178,12 @@ export function longestStreak(habit: Habit, logs: HabitLog, from: DateKey, throu
 }
 
 export function perfectStreakCount(habits: Habit[], logs: HabitLog, through: DateKey): number {
+  let start = through;
+  const todaySummary = dailySummary(habits, logs, through);
+  if (!todaySummary.perfect) start = addDays(through, -1);
   let streak = 0;
-  for (let cursor = through; cursor >= addDays(through, -365); cursor = addDays(cursor, -1)) {
-    if (!dailySummary(habits, logs, cursor).perfect) break;
+  for (let cursor = start; cursor >= addDays(start, -365); cursor = addDays(cursor, -1)) {
+    if (!isPerfectDay(habits, logs, cursor)) break;
     streak += 1;
   }
   return streak;

@@ -15,6 +15,11 @@ export type Habit = {
   target: number;
   unit?: string;
   createdOn: DateKey;
+  pausePeriods?: Array<{ start: DateKey; end?: DateKey }>;
+  /** Target and scheduled weekdays as they changed over time. */
+  settingsHistory?: Array<{ effectiveFrom: DateKey; target: number; scheduleDays: Weekday[] }>;
+  archived?: boolean;
+  archivePeriods?: Array<{ start: DateKey; end?: DateKey }>;
 };
 
 /** Local calendar date formatted as YYYY-MM-DD. */
@@ -39,5 +44,4 @@ export type DailySummary = {
   complete: number;
   fraction: number;
   perfect: boolean;
-  points: number;
 };

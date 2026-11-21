@@ -2,10 +2,8 @@ import type { Habit, HabitLog } from './habit-types';
 
 const STORAGE_KEY = 'habitlark.website.v1';
 
-export type ThemeName = 'dark' | 'light' | 'warm';
 export type AppPreferences = {
   name: string;
-  theme: ThemeName;
   weekStartsMonday: boolean;
 };
 
@@ -14,11 +12,11 @@ export type HabitAppData = {
   habits: Habit[];
   logs: HabitLog;
   preferences: AppPreferences;
+  completionTimes?: Record<string, Record<string, string>>;
 };
 
 export const defaultPreferences: AppPreferences = {
   name: 'Lucia',
-  theme: 'dark',
   weekStartsMonday: true,
 };
 
@@ -48,8 +46,11 @@ export function parseAppData(raw: string): HabitAppData {
   if (!parsed.habits.every(isHabit) || !isHabitLog(parsed.logs)) {
     throw new Error('The backup contains invalid habit data.');
   }
-  const preferences = isPreferences(parsed.preferences) ? parsed.preferences : defaultPreferences;
-  return makeData(parsed.habits, parsed.logs, preferences);
+  const preferences = isPreferences(parsed.preferences)
+    ? { name: parsed.preferences.name, weekStartsMonday: parsed.preferences.weekStartsMonday }
+    : defaultPreferences;
+  const completionTimes = isCompletionTimes(parsed.completionTimes) ? parsed.completionTimes : {};
+  return makeData(parsed.habits, parsed.logs, preferences, completionTimes);
 }
 
 export function downloadBackup(data: HabitAppData): void {
@@ -62,13 +63,19 @@ export function downloadBackup(data: HabitAppData): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function makeData(habits: Habit[], logs: HabitLog, preferences: AppPreferences): HabitAppData {
+function makeData(habits: Habit[], logs: HabitLog, preferences: AppPreferences, completionTimes: Record<string, Record<string, string>> = {}): HabitAppData {
   return {
     version: 1,
     habits: structuredClone(habits),
     logs: structuredClone(logs),
     preferences: { ...preferences },
+    completionTimes: structuredClone(completionTimes),
   };
+}
+
+function isCompletionTimes(value: unknown): value is Record<string, Record<string, string>> {
+  return isRecord(value) && Object.values(value).every((day) => isRecord(day)
+    && Object.values(day).every((time) => typeof time === 'string'));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -87,7 +94,20 @@ function isHabit(value: unknown): value is Habit {
     && ['Morning', 'Afternoon', 'Evening', 'Any time'].includes(String(value.timeOfDay))
     && ['check', 'count', 'minutes'].includes(String(value.type))
     && typeof value.target === 'number'
-    && typeof value.createdOn === 'string';
+    && typeof value.createdOn === 'string'
+    && isSettingsHistory(value.settingsHistory)
+    && isArchivePeriods(value.archivePeriods);
+}
+
+function isSettingsHistory(value: unknown): boolean {
+  return value === undefined || (Array.isArray(value) && value.every((setting) => isRecord(setting)
+    && typeof setting.effectiveFrom === 'string' && typeof setting.target === 'number'
+    && Array.isArray(setting.scheduleDays) && setting.scheduleDays.every((day) => Number.isInteger(day) && day >= 0 && day <= 6)));
+}
+
+function isArchivePeriods(value: unknown): boolean {
+  return value === undefined || (Array.isArray(value) && value.every((period) => isRecord(period)
+    && typeof period.start === 'string' && (period.end === undefined || typeof period.end === 'string')));
 }
 
 function isHabitLog(value: Record<string, unknown>): value is HabitLog {
@@ -98,6 +118,5 @@ function isHabitLog(value: Record<string, unknown>): value is HabitLog {
 function isPreferences(value: unknown): value is AppPreferences {
   return isRecord(value)
     && typeof value.name === 'string'
-    && ['dark', 'light', 'warm'].includes(String(value.theme))
     && typeof value.weekStartsMonday === 'boolean';
 }

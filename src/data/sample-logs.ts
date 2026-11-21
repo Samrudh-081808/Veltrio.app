@@ -1,8 +1,10 @@
-import { addDays, isScheduledOn } from '../features/habits/habit-calculations';
+import { addDays, isScheduledOn, toDateKey } from '../features/habits/habit-calculations';
 import type { DateKey, HabitLog } from '../features/habits/habit-types';
 import { sampleHabits } from './sample-habits';
 
+/** Stable end date for the generated demo history; app Today comes from the real clock. */
 export const SAMPLE_TODAY: DateKey = '2026-11-19';
+export const TODAY: DateKey = toDateKey(new Date());
 
 const targetStreaks: Record<string, number> = {
   wake: 13,
@@ -15,9 +17,13 @@ const targetStreaks: Record<string, number> = {
 };
 
 function deterministicCompletion(habitId: string, date: DateKey): boolean {
-  let hash = 0;
-  for (const character of `${habitId}:${date}`) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
-  return hash % 100 < 73;
+  let seed = 2166136261;
+  for (const character of `${habitId}:${date}`) seed = Math.imul(seed ^ character.charCodeAt(0), 16777619) >>> 0;
+  seed = (seed + 0x6d2b79f5) >>> 0;
+  let value = Math.imul(seed ^ seed >>> 15, seed | 1);
+  value ^= value + Math.imul(value ^ value >>> 7, value | 61);
+  const random = ((value ^ value >>> 14) >>> 0) / 4294967296;
+  return random < 0.73;
 }
 
 function buildLogs(): HabitLog {
@@ -28,16 +34,18 @@ function buildLogs(): HabitLog {
   };
 
   for (const habit of sampleHabits) {
-    // Seed a varied but repeatable history for the Year and Insights screens.
-    for (let age = 90; age >= 1; age -= 1) {
-      const date = addDays(SAMPLE_TODAY, -age);
+    // Seed the full history from each habit's displayed start date.
+    for (let date = habit.createdOn; date < TODAY; date = addDays(date, 1)) {
       if (isScheduledOn(habit, date) && deterministicCompletion(habit.id, date)) {
         setValue(date, habit.id, habit.target);
       }
     }
+  }
 
-    // Guarantee the example streaks visible in the supplied reference.
-    let cursor = SAMPLE_TODAY;
+  // Give the demo believable current streaks ending yesterday. Keep today
+  // unlogged so it remains an open day for the user.
+  for (const habit of sampleHabits) {
+    let cursor = addDays(TODAY, -1);
     let remaining = targetStreaks[habit.id];
     while (remaining > 0) {
       if (isScheduledOn(habit, cursor)) {

@@ -1,23 +1,33 @@
-import type { AppPreferences, ThemeName } from '../../features/habits/habit-storage';
+import type { AppPreferences } from '../../features/habits/habit-storage';
 
-const themes: Array<{ id: ThemeName; label: string; swatch: string }> = [
-  { id: 'dark', label: 'Dark', swatch: '#19191c' },
-  { id: 'light', label: 'Light', swatch: '#f1f0ec' },
-  { id: 'warm', label: 'Warm', swatch: '#28231f' },
-];
+const settingsIcons = {
+  export: '<path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M5 17v3h14v-3"/>',
+  import: '<path d="M12 16V5m0 0L8 9m4-4 4 4"/><path d="M5 16v4h14v-4"/>',
+  sample: '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M7.5 16v-3m4.5 3V9m4.5 7v-5"/>',
+  reset: '<path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+};
 
-export function renderSettingsPanel(preferences: AppPreferences): string {
+function icon(name: keyof typeof settingsIcons): string {
+  return `<svg class="settings-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${settingsIcons[name]}</svg>`;
+}
+
+export function renderSettingsPanel(preferences: AppPreferences, weekStartOpen = false): string {
   return `
     <aside class="settings-popover" aria-label="Settings">
       <div class="settings-popover-head"><div><span class="eyebrow">YOUR SPACE</span><h2>Settings</h2></div><button type="button" class="settings-close" data-settings-close aria-label="Close settings">×</button></div>
       <label class="settings-field">Name<input type="text" value="${escapeHtml(preferences.name)}" maxlength="32" data-preference-name /></label>
-      <label class="settings-field">Week starts<select data-week-start><option value="monday" ${preferences.weekStartsMonday ? 'selected' : ''}>Monday</option><option value="sunday" ${!preferences.weekStartsMonday ? 'selected' : ''}>Sunday</option></select></label>
-      <section class="settings-field"><span>Theme</span><div class="theme-options">${themes.map((theme) => `<button type="button" class="theme-option ${preferences.theme === theme.id ? 'is-active' : ''}" data-theme-choice="${theme.id}"><i style="--theme-swatch:${theme.swatch}"></i>${theme.label}</button>`).join('')}</div></section>
+      <div class="settings-field"><span>Week starts</span><div class="week-select">
+        <button class="week-select-trigger" type="button" data-week-start-toggle aria-haspopup="listbox" aria-expanded="${weekStartOpen}" aria-controls="week-start-options"><span>${preferences.weekStartsMonday ? 'Monday' : 'Sunday'}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+        <div class="week-select-menu" id="week-start-options" role="listbox" aria-label="Week starts" ${weekStartOpen ? '' : 'hidden'}>
+          <button type="button" role="option" tabindex="${preferences.weekStartsMonday ? '0' : '-1'}" aria-selected="${preferences.weekStartsMonday}" class="${preferences.weekStartsMonday ? 'is-selected' : ''}" data-week-start="monday">Monday${preferences.weekStartsMonday ? '<span aria-hidden="true">✓</span>' : ''}</button>
+          <button type="button" role="option" tabindex="${!preferences.weekStartsMonday ? '0' : '-1'}" aria-selected="${!preferences.weekStartsMonday}" class="${!preferences.weekStartsMonday ? 'is-selected' : ''}" data-week-start="sunday">Sunday${!preferences.weekStartsMonday ? '<span aria-hidden="true">✓</span>' : ''}</button>
+        </div>
+      </div></div>
       <div class="settings-divider"></div>
-      <button class="settings-action" type="button" data-export-data>⇩ <span>Export data as JSON</span></button>
-      <label class="settings-action import-action">⇧ <span>Import JSON backup</span><input type="file" accept="application/json,.json" data-import-data /></label>
-      <button class="settings-action" type="button" data-load-sample>↺ <span>Load sample year</span></button>
-      <button class="settings-action is-danger" type="button" data-reset-data>⌫ <span>Start fresh</span></button>
+      <button class="settings-action" type="button" data-export-data>${icon('export')}<span>Export data as JSON</span></button>
+      <label class="settings-action import-action">${icon('import')}<span>Import JSON backup</span><input type="file" accept="application/json,.json" data-import-data /></label>
+      <button class="settings-action" type="button" data-load-sample>${icon('sample')}<span>Load sample year</span></button>
+      <button class="settings-action is-danger" type="button" data-reset-data>${icon('reset')}<span>Start fresh</span></button>
       <p class="settings-footnote">Your habits are saved in this browser.</p>
     </aside>
   `;

@@ -5,6 +5,7 @@ const tabs: Array<{ id: AppView; label: string; icon: string }> = [
   { id: 'habits', label: 'Habits', icon: '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>' },
   { id: 'year', label: 'Year', icon: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><rect x="8" y="8" width="2" height="2"/><rect x="14" y="8" width="2" height="2"/><rect x="8" y="14" width="2" height="2"/><rect x="14" y="14" width="2" height="2"/>' },
   { id: 'insights', label: 'Insights', icon: '<path d="M4 20V11M10 20V5M16 20v-8M22 20V8"/>' },
+  { id: 'milestones', label: 'Milestones', icon: '<path d="M8 4h8v4a4 4 0 0 1-8 0V4ZM8 6H5v2a4 4 0 0 0 4 4m7-6h3v2a4 4 0 0 1-4 4m-3 0v4m-4 4h8m-7-4h6v4H9z"/>' },
 ];
 
 export function renderNavigation(activeView: AppView): string {
