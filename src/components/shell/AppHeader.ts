@@ -12,7 +12,7 @@ export function renderHeader(activeView: AppView): string {
     <header class="topbar">
       <div class="topbar-left">
         <a class="brand" href="#today" aria-label="Veltrio home">
-          <img class="brand-mark" src="/icons/veltrio-mark.svg" alt="" />
+          <img class="brand-mark" src="/icons/veltrio-refined-mark.svg" alt="" />
           <span>Veltrio</span>
         </a>
         <nav class="primary-nav" aria-label="Main navigation">

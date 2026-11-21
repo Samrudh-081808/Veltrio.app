@@ -548,6 +548,31 @@ export function renderApp(root: HTMLElement): void {
       if (saveButton) saveButton.disabled = duplicate || (!creatingHabit && !!selected && !hasHabitDraftChanges(habitDraft, selected));
     });
 
+    root.querySelector<HTMLInputElement>('[data-count-unit]')?.addEventListener('input', (event) => {
+      const input = event.currentTarget as HTMLInputElement;
+      habitDraft.unit = input.value;
+      const previewUnit = root.querySelector<HTMLElement>('[data-preview-unit]');
+      if (previewUnit) previewUnit.textContent = input.value || 'times';
+      const selected = habits.find((habit) => habit.id === selectedHabitId);
+      const saveButton = root.querySelector<HTMLButtonElement>('[data-habit-form] .add-habit-button');
+      if (saveButton) saveButton.disabled = !creatingHabit && !!selected && !hasHabitDraftChanges(habitDraft, selected);
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-time-unit-toggle]')?.addEventListener('click', (event) => {
+      const trigger = event.currentTarget as HTMLButtonElement;
+      const menu = trigger.parentElement?.querySelector<HTMLElement>('.time-unit-menu');
+      const isOpen = menu?.hidden === false;
+      if (menu) menu.hidden = isOpen;
+      trigger.setAttribute('aria-expanded', String(!isOpen));
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-time-unit-option]').forEach((button) => {
+      button.addEventListener('click', () => {
+        habitDraft.unit = button.dataset.timeUnitOption ?? 'min';
+        draw();
+      });
+    });
+
     root.querySelectorAll<HTMLButtonElement>('[data-editor-type]').forEach((button) => {
       button.addEventListener('click', () => {
         habitDraft.type = button.dataset.editorType as HabitType;
@@ -560,8 +585,8 @@ export function renderApp(root: HTMLElement): void {
     root.querySelectorAll<HTMLButtonElement>('[data-target-step]').forEach((button) => {
       button.addEventListener('click', () => {
         const step = Number(button.dataset.targetStep ?? 0);
-        const interval = habitDraft.type === 'minutes' ? 5 : 1;
-        const minimum = habitDraft.type === 'minutes' ? 5 : 1;
+        const interval = habitDraft.type === 'minutes' && habitDraft.unit !== 'hr' ? 5 : 1;
+        const minimum = habitDraft.type === 'minutes' && habitDraft.unit !== 'hr' ? 5 : 1;
         habitDraft.target = Math.max(minimum, habitDraft.target + step * interval);
         draw();
       });

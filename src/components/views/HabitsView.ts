@@ -100,19 +100,19 @@ export function renderHabitsView(
               <span class="preview-icon">${renderHabitIcon(editor.icon)}</span>
               <span class="preview-meta">${editor.timeOfDay.toUpperCase()} · ${previewSchedule}</span>
               <strong class="editor-preview-title">${escapeHtml(editor.name || 'New habit')}</strong>
-              <div class="preview-done"><span>${editor.type === 'check' ? 'Done' : `${editor.target} / ${editor.target} ${editor.unit ?? ''}`}</span><b>✓</b></div>
+              <div class="preview-done"><span>${editor.type === 'check' ? 'Done' : `${editor.target} / ${editor.target} `}<span data-preview-unit>${editor.type === 'count' ? escapeHtml(editor.unit ?? 'times') : escapeHtml(editor.unit ?? '')}</span></span><b>✓</b></div>
             </div>
             <div class="editor-fields">
               <input class="name-input" name="name" type="text" placeholder="Name it" value="${escapeAttribute(editor.name)}" maxlength="36" required data-habit-name />
               <small class="name-error" data-name-error hidden>A habit with that name already exists.</small>
               <div class="segmented-control type-control">
-                ${(['check', 'count', 'minutes'] as HabitType[]).map((type) => `<button type="button" class="${editor.type === type ? 'is-active' : ''}" data-editor-type="${type}">${type === 'check' ? 'Yes or no' : type === 'count' ? 'Count' : 'Minutes'}</button>`).join('')}
+                ${(['check', 'count', 'minutes'] as HabitType[]).map((type) => `<button type="button" class="${editor.type === type ? 'is-active' : ''}" data-editor-type="${type}">${type === 'check' ? 'Yes or no' : type === 'count' ? 'Count' : 'Time'}</button>`).join('')}
               </div>
               <div class="target-control ${editor.type === 'check' ? 'is-disabled' : ''}">
                 <button type="button" data-target-step="-1" aria-label="Decrease target" ${editor.type === 'check' ? 'disabled' : ''}>−</button>
                 <strong>${editor.target}</strong>
                 <button type="button" data-target-step="1" aria-label="Increase target" ${editor.type === 'check' ? 'disabled' : ''}>＋</button>
-                <span>${editor.unit ?? 'a day'}</span>
+                ${editor.type === 'count' ? `<input class="target-unit-input" type="text" value="${escapeAttribute(editor.unit ?? 'times')}" placeholder="times" maxlength="18" aria-label="Count unit" data-count-unit />` : editor.type === 'minutes' ? `<div class="time-unit-picker"><button class="time-unit-trigger" type="button" aria-label="Time unit: ${editor.unit ?? 'min'}" aria-haspopup="listbox" aria-expanded="false" data-time-unit-toggle>${editor.unit ?? 'min'}</button><div class="time-unit-menu" role="listbox" aria-label="Time unit" hidden>${(['min', 'sec', 'hr'] as const).map((unit) => `<button class="time-unit-option ${editor.unit === unit ? 'is-selected' : ''}" type="button" role="option" aria-selected="${editor.unit === unit}" data-time-unit-option="${unit}">${unit === 'min' ? 'Minutes' : unit === 'sec' ? 'Seconds' : 'Hours'} <small>${unit}</small></button>`).join('')}</div></div>` : `<span>a day</span>`}
               </div>
               <div class="time-grid">
                 ${(['Morning', 'Afternoon', 'Evening', 'Any time'] as TimeOfDay[]).map((time) => `<button type="button" class="${editor.timeOfDay === time ? 'is-active' : ''}" data-editor-time="${time}">${time}</button>`).join('')}
