@@ -1,5 +1,5 @@
 export function mountSmoothCursor(): void {
-  const finePointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  const finePointer = window.matchMedia('(any-pointer: fine)');
   if (!finePointer.matches || document.querySelector('.veltrio-smooth-cursor')) return;
 
   const cursor = document.createElement('div');

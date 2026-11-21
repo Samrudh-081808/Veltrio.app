@@ -9,18 +9,18 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Gabarito:wght@400;500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" crossorigin href="/assets/product-CutXIuqu.css">
+    <script type="module" crossorigin src="/assets/product-CpYqNiFO.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/SmoothCursor-BBaT43i_.js">
+    <link rel="stylesheet" crossorigin href="/assets/product-B7_5u3Zl.css">
   </head>
   <body>
     <header class="site-header">
       <nav class="site-nav" aria-label="Main navigation">
-        <a class="is-current" href="#home">Home</a>
-        <a href="#features">Features</a>
-        <a href="#inside">Welcome Inside</a>
-        <a href="#about">About</a>
+        <span class="nav-links nav-links--left"><a class="is-current" href="#home">Home</a><a href="#features">Features</a></span>
+        <span class="nav-face-slot" aria-hidden="true"><span class="nav-face"><span class="nav-face-eyes"><i></i><i></i></span></span></span>
+        <span class="nav-links nav-links--right"><a href="#inside">Welcome Inside</a><a href="#about">About</a></span>
       </nav>
     </header>
-    <div class="text-lens-cursor" aria-hidden="true"></div>
     <canvas class="antigravity-field" aria-hidden="true"></canvas>
     <main class="site-shell">
       <section class="hero" id="home" aria-labelledby="hero-title">
@@ -233,36 +233,32 @@
         document.addEventListener('visibilitychange', () => { visible = !document.hidden; wakeField(); });
       }
 
-      const textLensCursor = document.querySelector('.text-lens-cursor');
-      if (textLensCursor && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-        let cursorX = -40, cursorY = -40, targetX = -40, targetY = -40, cursorFrame = 0;
-        const moveCursor = () => {
-          cursorX += (targetX - cursorX) * .34;
-          cursorY += (targetY - cursorY) * .34;
-          textLensCursor.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0) translate(-50%, -50%)`;
-          if (Math.abs(targetX - cursorX) + Math.abs(targetY - cursorY) > .35) cursorFrame = requestAnimationFrame(moveCursor);
-          else cursorFrame = 0;
+      const navLinks = [...document.querySelectorAll('.site-nav a[href^="#"]')];
+      const navFace = document.querySelector('.nav-face');
+      if (navFace) {
+        const eyes = [...navFace.querySelectorAll('.nav-face-eyes i')];
+        let blinkTimer;
+        const resetBlink = () => {
+          clearTimeout(blinkTimer);
+          blinkTimer = setTimeout(() => {
+            navFace.classList.add('is-blinking');
+            setTimeout(() => navFace.classList.remove('is-blinking'), 150);
+            resetBlink();
+          }, 2200 + Math.random() * 3200);
         };
         document.addEventListener('pointermove', event => {
-          if (event.pointerType === 'touch') return;
-          const element = document.elementFromPoint(event.clientX, event.clientY);
-          const onInteractive = element?.closest('a, button, input, select, textarea, [role="button"]');
-          const caret = !onInteractive && (document.caretRangeFromPoint?.(event.clientX, event.clientY)
-            || document.caretPositionFromPoint?.(event.clientX, event.clientY));
-          const textNode = caret?.startContainer || caret?.offsetNode;
-          const isText = Boolean(textNode?.nodeType === Node.TEXT_NODE && textNode.textContent.trim());
-          targetX = event.clientX; targetY = event.clientY;
-          textLensCursor.classList.toggle('is-visible', isText);
-          document.body.classList.toggle('has-inverted-cursor', isText);
-          if (isText && !cursorFrame) cursorFrame = requestAnimationFrame(moveCursor);
+          const rect = navFace.getBoundingClientRect();
+          const dx = event.clientX - (rect.left + rect.width / 2);
+          const dy = event.clientY - (rect.top + rect.height / 2);
+          const angle = Math.atan2(dy, dx);
+          const reach = Math.min(3.5, Math.hypot(dx, dy) / 90);
+          const x = Math.cos(angle) * reach;
+          const y = Math.sin(angle) * reach;
+          eyes.forEach(eye => { eye.style.setProperty('--look-x', `${x}px`); eye.style.setProperty('--look-y', `${y}px`); });
         }, { passive: true });
-        document.addEventListener('pointerleave', () => {
-          textLensCursor.classList.remove('is-visible');
-          document.body.classList.remove('has-inverted-cursor');
-        });
+        document.addEventListener('pointerleave', () => eyes.forEach(eye => { eye.style.setProperty('--look-x', '0px'); eye.style.setProperty('--look-y', '0px'); }));
+        resetBlink();
       }
-
-      const navLinks = [...document.querySelectorAll('.site-nav a[href^="#"]')];
       const navTargets = ['home', 'features', 'inside', 'about'].map(id => document.getElementById(id));
       let navFrame = 0;
       const updateNav = () => {
