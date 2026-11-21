@@ -21,8 +21,13 @@
   --color-coral: #ff795f;
   --color-pink: #ec5e9c;
   --color-blue: #47b6f2;
-  --color-mint: #36d6aa;
+  --color-mint: #e5ddc7;
   --color-warm-white: #e5ddc7;
+  --color-navy: #14213d;
+  --color-gold: #fca311;
+  --color-sage: #a4ac86;
+  --color-blue-gray: #8d99ae;
+  --color-lavender: #9a8c98;
 
   /* Typography */
   --font-body: 'Hanken Grotesk', sans-serif;

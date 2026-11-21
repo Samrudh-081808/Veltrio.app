@@ -131,7 +131,7 @@ function renderYearHeatmap(habits: Habit[], logs: HabitLog, date: DateKey, filte
   const isReplaying = replayRunning;
 
   return `
-    <div class="year-layout" style="--year-heat:${selectedHabit?.color ?? 'var(--color-lime)'}">
+    <div class="year-layout" style="--year-heat:${selectedHabit?.color ?? 'var(--color-warm-white)'}">
         <section class="panel year-heat-panel">
           <div class="year-heading">
             <div><span class="eyebrow">${selectedHabit ? escapeHtml(selectedHabit.name.toUpperCase()) : 'ALL HABITS'} · DAY ${dayOfYearOffset(date)}</span><h1>${year}</h1><p>${checkinsForHeading.toLocaleString()} ${selectedHabit ? 'days done' : 'check-ins'} in this year${isReplaying ? ' · REPLAYING' : ''}</p></div>

@@ -61,7 +61,7 @@ export function renderApp(root: HTMLElement): void {
   const draw = (): void => {
     hideTooltip();
     const scrollPositions = Array.from(
-      root.querySelectorAll<HTMLElement>('.habit-grid, .habit-list, .milestones-list, .habit-editor-dialog, .habit-editor-panel--modal, .settings-popover'),
+      root.querySelectorAll<HTMLElement>('.app-main, .habit-grid, .habit-list, .milestones-list, .habit-editor-dialog, .habit-editor-panel--modal, .settings-popover'),
       (element) => element.scrollTop,
     );
     const previousDoneState = new Map(
@@ -108,7 +108,7 @@ export function renderApp(root: HTMLElement): void {
         draw();
       }, undoAction ? 5000 : 2000);
     }
-    Array.from(root.querySelectorAll<HTMLElement>('.habit-grid, .habit-list, .milestones-list, .habit-editor-dialog, .habit-editor-panel--modal, .settings-popover'))
+    Array.from(root.querySelectorAll<HTMLElement>('.app-main, .habit-grid, .habit-list, .milestones-list, .habit-editor-dialog, .habit-editor-panel--modal, .settings-popover'))
       .forEach((element, index) => {
         element.style.scrollBehavior = 'auto';
         element.scrollTop = scrollPositions[index] ?? 0;
@@ -509,7 +509,7 @@ export function renderApp(root: HTMLElement): void {
         creatingHabit = true;
         selectedHabitId = null;
         habitDraft = createHabitDraft(selectedDate);
-        const preferredColor = ['coral', 'yellow', 'lime', 'mint', 'blue', 'violet', 'pink', 'warm white']
+        const preferredColor = ['navy', 'gold', 'sage', 'mint', 'blue gray', 'lavender', 'warm white']
           .find((color) => !habits.some((habit) => !habit.archived && habit.colorName === color));
         if (preferredColor) {
           habitDraft.colorName = preferredColor;

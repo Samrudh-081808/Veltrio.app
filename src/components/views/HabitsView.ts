@@ -8,13 +8,12 @@ const week: Array<{ day: Weekday; label: string }> = [
 ];
 
 const palette = [
-  { name: 'coral', value: 'var(--color-coral)' },
-  { name: 'yellow', value: 'var(--color-yellow)' },
-  { name: 'lime', value: 'var(--color-lime)' },
+  { name: 'navy', value: 'var(--color-navy)' },
+  { name: 'gold', value: 'var(--color-gold)' },
+  { name: 'sage', value: 'var(--color-sage)' },
   { name: 'mint', value: 'var(--color-mint)' },
-  { name: 'blue', value: 'var(--color-blue)' },
-  { name: 'violet', value: 'var(--color-violet)' },
-  { name: 'pink', value: 'var(--color-pink)' },
+  { name: 'blue gray', value: 'var(--color-blue-gray)' },
+  { name: 'lavender', value: 'var(--color-lavender)' },
   { name: 'warm white', value: 'var(--color-warm-white)' },
 ];
 
