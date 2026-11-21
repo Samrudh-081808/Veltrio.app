@@ -1,0 +1,84 @@
+:root {
+  color-scheme: dark;
+
+  /* Surfaces and text */
+  --color-canvas: #111113;
+  --color-canvas-glow: #19191d;
+  --color-panel: #1b1b1e;
+  --color-panel-raised: #222226;
+  --color-panel-hover: #29292d;
+  --color-border: #303035;
+  --color-border-strong: #3b3b41;
+  --color-text: #f4f3f5;
+  --color-text-soft: #d2d1d6;
+  --color-text-muted: #929198;
+  --color-text-quiet: #65656d;
+
+  /* Habit accents */
+  --color-lime: #b7f33a;
+  --color-yellow: #ffd044;
+  --color-violet: #a47cf3;
+  --color-coral: #ff795f;
+  --color-pink: #ec5e9c;
+  --color-blue: #47b6f2;
+  --color-mint: #36d6aa;
+  --color-warm-white: #e5ddc7;
+
+  /* Typography */
+  --font-body: 'Hanken Grotesk', sans-serif;
+  --font-display: 'Gabarito', 'Hanken Grotesk', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --text-micro: 9px;
+  --text-caption: 12px;
+  --text-body: 14px;
+  --text-panel-title: 18px;
+  --text-page-title: 34px;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Shape and motion */
+  --radius-control: 10px;
+  --radius-card: 24px;
+  --radius-panel: 22px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+  --motion-quick: 160ms;
+  --motion-standard: 220ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-canvas: #eeedf0;
+  --color-canvas-glow: #f8f7fa;
+  --color-panel: #fbfafc;
+  --color-panel-raised: #f0eff3;
+  --color-panel-hover: #e6e5e9;
+  --color-border: #d7d5db;
+  --color-border-strong: #c7c4cc;
+  --color-text: #1d1c20;
+  --color-text-soft: #48464d;
+  --color-text-muted: #6e6b74;
+  --color-text-quiet: #8a8790;
+}
+
+:root[data-theme='warm'] {
+  color-scheme: dark;
+  --color-canvas: #171412;
+  --color-canvas-glow: #241e19;
+  --color-panel: #211d1a;
+  --color-panel-raised: #2a2521;
+  --color-panel-hover: #342e28;
+  --color-border: #403831;
+  --color-border-strong: #51483f;
+  --color-text: #f4eee8;
+  --color-text-soft: #d5c9be;
+  --color-text-muted: #a69a8e;
+  --color-text-quiet: #756b62;
+}
