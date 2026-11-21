@@ -1,5 +1,6 @@
 import { addDays, currentStreak, dailySummary, fromDateKey, longestStreak, progressOn } from '../../features/habits/habit-calculations';
 import type { DateKey, Habit, HabitLog } from '../../features/habits/habit-types';
+import { renderHabitIcon } from '../ui/HabitIcon';
 
 const monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const milestones = [
@@ -25,7 +26,7 @@ export function renderYearView(habits: Habit[], logs: HabitLog, date: DateKey, f
 
   const filters = [
     `<button class="year-filter ${!selectedHabit ? 'is-active' : ''}" type="button" data-year-filter="all">All habits</button>`,
-    ...habits.map((habit) => `<button class="year-filter ${selectedHabit?.id === habit.id ? 'is-active' : ''}" type="button" style="--habit:${habit.color}" data-year-filter="${habit.id}"><i>${habit.icon}</i>${escapeHtml(habit.name)}</button>`),
+    ...habits.map((habit) => `<button class="year-filter ${selectedHabit?.id === habit.id ? 'is-active' : ''}" type="button" style="--habit:${habit.color}" data-year-filter="${habit.id}"><i>${renderHabitIcon(habit.icon)}</i>${escapeHtml(habit.name)}</button>`),
   ].join('');
 
   const rows = monthNames.map((monthName, monthIndex) => {

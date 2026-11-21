@@ -2,7 +2,6 @@ import { sampleHabits } from '../data/sample-habits';
 import { SAMPLE_TODAY, sampleLogs } from '../data/sample-logs';
 import { addDays, dailySummary, progressOn } from '../features/habits/habit-calculations';
 import type { DateKey, HabitLog } from '../features/habits/habit-types';
-import { renderFooter } from '../components/shell/AppFooter';
 import { renderHeader } from '../components/shell/AppHeader';
 import { renderTodayView } from '../components/views/TodayView';
 import { createHabitDraft, renderHabitsView } from '../components/views/HabitsView';
@@ -26,6 +25,7 @@ export function renderApp(root: HTMLElement): void {
   let preferences: AppPreferences = savedData.preferences;
   let toastMessage = '';
   let settingsOpen = false;
+  let habitModalOpen = false;
   let creatingHabit = false;
   let selectedHabitId: string | null = habits[0]?.id ?? null;
   let habitDraft: HabitDraft = habits[0] ? { ...habits[0], scheduleDays: [...habits[0].scheduleDays] } : createHabitDraft(SAMPLE_TODAY);
@@ -35,16 +35,26 @@ export function renderApp(root: HTMLElement): void {
   let insightsPeriod: 28 | 84 | 365 = 365;
   let insightsFilterId: string | null = null;
   let replayTimer: number | undefined;
+  let toastTimer: number | undefined;
 
   document.documentElement.dataset.theme = preferences.theme;
 
   const draw = (): void => {
+    const scrollPositions = Array.from(
+      root.querySelectorAll<HTMLElement>('.habit-grid, .habit-list, .milestones-list, .habit-editor-dialog, .settings-popover'),
+      (element) => element.scrollTop,
+    );
+    const previousDoneState = new Map(
+      Array.from(root.querySelectorAll<HTMLElement>('.habit-card[data-habit-card]'), (card) => [
+        card.dataset.habitCard ?? '', card.classList.contains('is-done'),
+      ]),
+    );
     saveAppData({ version: 1, habits, logs, preferences });
     document.documentElement.dataset.theme = preferences.theme;
     const summary = dailySummary(habits, logs, selectedDate);
     root.innerHTML = `
       <div class="app-frame">
-        ${renderHeader(summary.complete, summary.due, activeView, perfectStreakCount(habits, logs, selectedDate))}
+        ${renderHeader(summary.complete, summary.due, activeView, perfectStreakCount(habits, logs, selectedDate), selectedDate, SAMPLE_TODAY)}
         <main class="app-main">
           <section class="view-stage" aria-live="polite">
             ${activeView === 'today'
@@ -56,11 +66,38 @@ export function renderApp(root: HTMLElement): void {
                   : renderInsightsView(habits, logs, selectedDate, insightsPeriod, insightsFilterId)}
           </section>
         </main>
-        ${renderFooter()}
+        ${habitModalOpen ? renderHabitsView(habits, logs, selectedDate, null, habitDraft, true, true) : ''}
         ${toastMessage ? `<div class="toast" role="status"><span class="toast-check">✓</span><span>${toastMessage}</span><button type="button" class="toast-close" aria-label="Dismiss notification">×</button></div>` : ''}
         ${settingsOpen ? renderSettingsPanel(preferences) : ''}
       </div>
     `;
+    if (toastTimer !== undefined) window.clearTimeout(toastTimer);
+    toastTimer = undefined;
+    if (toastMessage) {
+      toastTimer = window.setTimeout(() => {
+        toastMessage = '';
+        toastTimer = undefined;
+        draw();
+      }, 2000);
+    }
+    Array.from(root.querySelectorAll<HTMLElement>('.habit-grid, .habit-list, .milestones-list, .habit-editor-dialog, .settings-popover'))
+      .forEach((element, index) => {
+        element.style.scrollBehavior = 'auto';
+        element.scrollTop = scrollPositions[index] ?? 0;
+        element.style.removeProperty('scroll-behavior');
+      });
+
+    root.querySelectorAll<HTMLElement>('.habit-card[data-habit-card]').forEach((card) => {
+      const previous = previousDoneState.get(card.dataset.habitCard ?? '');
+      if (previous !== false || !card.classList.contains('is-done')) return;
+      card.classList.add('is-completing');
+      const fill = card.querySelector<HTMLElement>('.habit-card__completion-fill');
+      fill?.addEventListener('animationend', (event) => {
+        if (event.target === fill && (event as AnimationEvent).animationName === 'completion-rise') {
+          card.classList.remove('is-completing');
+        }
+      });
+    });
 
     root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -199,13 +236,22 @@ export function renderApp(root: HTMLElement): void {
         const action = button.dataset.action;
         const habit = habits.find((item) => item.id === habitId);
         if (!habit || !action) return;
+        if (habit.type === 'count' && action === 'count-complete') return;
         logs[selectedDate] ??= {};
+        const wasComplete = progressOn(habit, logs, selectedDate).complete;
         const current = progressOn(habit, logs, selectedDate).value;
         if (action === 'toggle') logs[selectedDate][habit.id] = current >= habit.target ? 0 : habit.target;
+        if (action === 'reset') logs[selectedDate][habit.id] = 0;
         if (action === 'increment' || action === 'minute') logs[selectedDate][habit.id] = Math.min(habit.target, current + 1);
         if (action === 'decrement') logs[selectedDate][habit.id] = Math.max(0, current - 1);
         const nextSummary = dailySummary(habits, logs, selectedDate);
-        toastMessage = nextSummary.perfect ? 'Perfect day · Every habit done · +20 points' : `${habit.name} updated`;
+        const isComplete = progressOn(habit, logs, selectedDate).complete;
+        toastMessage = '';
+        if (!wasComplete && isComplete) {
+          toastMessage = nextSummary.perfect ? 'Perfect day · Every habit done · +20 points' : `${habit.name} completed`;
+        } else if (wasComplete && !isComplete) {
+          toastMessage = `${habit.name} unchecked`;
+        }
         draw();
       });
     });
@@ -225,10 +271,23 @@ export function renderApp(root: HTMLElement): void {
     root.querySelectorAll<HTMLButtonElement>('[data-new-habit]').forEach((button) => {
       button.addEventListener('click', () => {
         creatingHabit = true;
+        selectedHabitId = null;
         habitDraft = createHabitDraft(selectedDate);
         toastMessage = '';
+        if (activeView === 'today') habitModalOpen = true;
         draw();
+        if (habitModalOpen) root.querySelector<HTMLInputElement>('[data-habit-name]')?.focus();
       });
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-habit-modal-close]')?.addEventListener('click', () => {
+      habitModalOpen = false;
+      draw();
+    });
+    root.querySelector<HTMLElement>('[data-habit-modal-backdrop]')?.addEventListener('click', (event) => {
+      if (event.target !== event.currentTarget) return;
+      habitModalOpen = false;
+      draw();
     });
 
     root.querySelector<HTMLInputElement>('[data-habit-name]')?.addEventListener('input', (event) => {
@@ -249,7 +308,10 @@ export function renderApp(root: HTMLElement): void {
 
     root.querySelectorAll<HTMLButtonElement>('[data-target-step]').forEach((button) => {
       button.addEventListener('click', () => {
-        habitDraft.target = Math.max(1, habitDraft.target + Number(button.dataset.targetStep ?? 0));
+        const step = Number(button.dataset.targetStep ?? 0);
+        const interval = habitDraft.type === 'minutes' ? 5 : 1;
+        const minimum = habitDraft.type === 'minutes' ? 5 : 1;
+        habitDraft.target = Math.max(minimum, habitDraft.target + step * interval);
         draw();
       });
     });
@@ -272,8 +334,12 @@ export function renderApp(root: HTMLElement): void {
 
     root.querySelectorAll<HTMLButtonElement>('[data-editor-icon]').forEach((button) => {
       button.addEventListener('click', () => {
-        habitDraft.icon = button.dataset.editorIcon ?? '✦';
+        const selectedIcon = button.dataset.editorIcon ?? 'sparkles';
+        habitDraft.icon = selectedIcon;
         draw();
+        [...root.querySelectorAll<HTMLButtonElement>('[data-editor-icon]')]
+          .find((candidate) => candidate.dataset.editorIcon === selectedIcon)
+          ?.focus();
       });
     });
 
@@ -337,6 +403,7 @@ export function renderApp(root: HTMLElement): void {
       else habits.push(habit);
       selectedHabitId = habit.id;
       creatingHabit = false;
+      habitModalOpen = false;
       habitDraft = { ...habit, scheduleDays: [...habit.scheduleDays] };
       toastMessage = existingIndex >= 0 ? 'Habit saved' : 'Habit added';
       draw();
@@ -364,6 +431,61 @@ export function renderApp(root: HTMLElement): void {
       draw();
     });
   };
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && habitModalOpen) {
+      habitModalOpen = false;
+      draw();
+      return;
+    }
+    const target = event.target;
+    const isEditing = target instanceof HTMLElement
+      && (target.matches('input, textarea, select, [contenteditable="true"]') || target.closest('[contenteditable="true"]'));
+    if (isEditing || event.altKey || event.ctrlKey || event.metaKey) return;
+
+    const shortcuts: Record<string, AppView> = { '1': 'today', '2': 'habits', '3': 'year', '4': 'insights' };
+    const nextView = shortcuts[event.key];
+    if (nextView) {
+      event.preventDefault();
+      if (activeView !== nextView) {
+        activeView = nextView;
+        draw();
+      }
+      root.querySelector<HTMLButtonElement>(`[data-view="${nextView}"]`)?.focus();
+      return;
+    }
+
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    const controls = [...root.querySelectorAll<HTMLElement>(
+      '.view-stage button:not(:disabled), .view-stage a[href], .view-stage [tabindex]:not([tabindex="-1"])',
+    )].filter((control) => control.getClientRects().length > 0);
+    if (controls.length === 0) return;
+
+    const active = document.activeElement as HTMLElement | null;
+    let current = controls.includes(active as HTMLElement) ? active as HTMLElement : null;
+    if (!current && activeView === 'today') {
+      current = root.querySelector<HTMLElement>('.date-item.selected');
+    }
+    if (!current) current = controls[0];
+
+    const origin = current.getBoundingClientRect();
+    const originX = origin.left + origin.width / 2;
+    const originY = origin.top + origin.height / 2;
+    const direction = event.key;
+    const candidates = controls.filter((control) => control !== current).map((control) => {
+      const rect = control.getBoundingClientRect();
+      const dx = rect.left + rect.width / 2 - originX;
+      const dy = rect.top + rect.height / 2 - originY;
+      const primary = direction === 'ArrowLeft' ? -dx : direction === 'ArrowRight' ? dx : direction === 'ArrowUp' ? -dy : dy;
+      const secondary = direction === 'ArrowLeft' || direction === 'ArrowRight' ? Math.abs(dy) : Math.abs(dx);
+      return { control, primary, secondary };
+    }).filter((candidate) => candidate.primary > 0);
+
+    if (candidates.length === 0) return;
+    candidates.sort((a, b) => (a.primary + a.secondary * 1.35) - (b.primary + b.secondary * 1.35));
+    event.preventDefault();
+    candidates[0].control.focus();
+  });
 
   draw();
 }
