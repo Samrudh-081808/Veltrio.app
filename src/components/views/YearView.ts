@@ -23,17 +23,18 @@ export function renderYearStatsPanel(habits: Habit[], logs: HabitLog, date: Date
   const rangeCheckins = countCheckins(logs, start, date, filterId);
   const perfectDays = perfectDayCount(habits, logs, start, date);
   const longestPerfect = longestPerfectStreak(habits, logs, start, date);
+  const ticker = (key: string, value: number): string => `<span class="number-ticker" data-number-key="glance-${period}-${filterId ?? 'all'}-${key}" data-number-value="${value}">0</span>`;
   const rail = selectedHabit
-    ? `<div class="year-stat"><span>Current streak</span><strong>${currentStreak(selectedHabit, logs, date)} <small>days</small></strong></div>
-       <div class="year-stat"><span>Longest streak</span><strong>${longestStreak(selectedHabit, logs, start, date)} <small>in range</small></strong></div>
-       <div class="year-stat"><span>Check-ins logged</span><strong>${rangeCheckins.toLocaleString()} <small>in range</small></strong></div>
-       <div class="year-stat"><span>Completion</span><strong>${summary.due ? Math.round(summary.complete / summary.due * 100) : 0}<small>% in range</small></strong></div>
-       <div class="year-stat"><span>Days tracked</span><strong>${daysBetweenDate(start, date)} <small>in this view</small></strong></div>`
-    : `<div class="year-stat"><span>Perfect days</span><strong>${perfectDays} <small>in range</small></strong></div>
-       <div class="year-stat"><span>Perfect days in a row</span><strong>${longestPerfect} <small>longest run</small></strong></div>
-       <div class="year-stat"><span>Check-ins</span><strong>${rangeCheckins.toLocaleString()} <small>in range</small></strong></div>
-       <div class="year-stat"><span>Completion</span><strong>${summary.due ? Math.round(summary.complete / summary.due * 100) : 0}<small>% in range</small></strong></div>
-       <div class="year-stat"><span>Longest habit streak</span><strong>${Math.max(0, ...habits.map((habit) => longestStreak(habit, logs, start, date)))} <small>days</small></strong></div>`;
+    ? `<div class="year-stat"><span>Current streak</span><strong>${ticker('current-streak', currentStreak(selectedHabit, logs, date))} <small>days</small></strong></div>
+       <div class="year-stat"><span>Longest streak</span><strong>${ticker('longest-streak', longestStreak(selectedHabit, logs, start, date))} <small>in range</small></strong></div>
+       <div class="year-stat"><span>Check-ins logged</span><strong>${ticker('checkins', rangeCheckins)} <small>in range</small></strong></div>
+       <div class="year-stat"><span>Completion</span><strong>${ticker('completion', summary.due ? Math.round(summary.complete / summary.due * 100) : 0)}<small>% in range</small></strong></div>
+       <div class="year-stat"><span>Days tracked</span><strong>${ticker('days-tracked', daysBetweenDate(start, date))} <small>in this view</small></strong></div>`
+    : `<div class="year-stat"><span>Perfect days</span><strong>${ticker('perfect-days', perfectDays)} <small>in range</small></strong></div>
+       <div class="year-stat"><span>Perfect days in a row</span><strong>${ticker('perfect-streak', longestPerfect)} <small>longest run</small></strong></div>
+       <div class="year-stat"><span>Check-ins</span><strong>${ticker('checkins', rangeCheckins)} <small>in range</small></strong></div>
+       <div class="year-stat"><span>Completion</span><strong>${ticker('completion', summary.due ? Math.round(summary.complete / summary.due * 100) : 0)}<small>% in range</small></strong></div>
+       <div class="year-stat"><span>Longest habit streak</span><strong>${ticker('longest-habit-streak', Math.max(0, ...habits.map((habit) => longestStreak(habit, logs, start, date))))} <small>days</small></strong></div>`;
   const buckets = periodBuckets(period, start, date, habits);
   const chartBars = buckets.map((bucket) => {
     const totals = completionTotals(selectedHabit ? [selectedHabit] : habits, logs, bucket.from, bucket.through);

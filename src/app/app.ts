@@ -13,6 +13,8 @@ import type { Period } from '../components/views/InsightsView';
 import { renderMilestonesView } from '../components/views/MilestonesView';
 import { renderSettingsPanel } from '../components/shell/SettingsPanel';
 import { mountTooltipLayer } from '../components/ui/Tooltip';
+import { mountSmoothCursor } from '../components/ui/SmoothCursor';
+import { mountNumberTickers } from '../components/ui/NumberTicker';
 import { defaultPreferences, downloadBackup, loadAppData, parseAppData, saveAppData } from '../features/habits/habit-storage';
 import type { AppPreferences } from '../features/habits/habit-storage';
 import type { Habit, HabitType, TimeOfDay, Weekday } from '../features/habits/habit-types';
@@ -21,6 +23,7 @@ export type AppView = 'today' | 'habits' | 'year' | 'insights' | 'milestones';
 
 export function renderApp(root: HTMLElement): void {
   const hideTooltip = mountTooltipLayer(root);
+  mountSmoothCursor();
   let activeView: AppView = 'today';
   let selectedDate: DateKey = TODAY;
   const savedData = loadAppData(sampleHabits, sampleLogs);
@@ -93,6 +96,7 @@ export function renderApp(root: HTMLElement): void {
         ${settingsOpen ? renderSettingsPanel(preferences, weekStartOpen) : ''}
       </div>
     `;
+    mountNumberTickers(root);
     habitModalOpeningAnimation = false;
     if (toastTimer !== undefined) window.clearTimeout(toastTimer);
     toastTimer = undefined;
