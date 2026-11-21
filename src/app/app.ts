@@ -258,14 +258,17 @@ export function renderApp(root: HTMLElement): void {
 
     root.querySelectorAll<HTMLButtonElement>('[data-new-habit]').forEach((button) => {
       button.addEventListener('click', () => {
+        const openedFromHabitsView = activeView === 'habits';
         creatingHabit = true;
         selectedHabitId = null;
         habitDraft = createHabitDraft(selectedDate);
         toastMessage = '';
-        habitModalOpen = true;
-        habitModalOpeningAnimation = true;
+        // The Habits page has its own editor. Keep its creation state there;
+        // Today continues to use the shared modal flow.
+        habitModalOpen = !openedFromHabitsView;
+        habitModalOpeningAnimation = !openedFromHabitsView;
         draw();
-        root.querySelector<HTMLInputElement>('.habit-editor-overlay [data-habit-name]')?.focus();
+        root.querySelector<HTMLInputElement>(openedFromHabitsView ? '.view-stage [data-habit-name]' : '.habit-editor-overlay [data-habit-name]')?.focus();
       });
     });
 
@@ -395,6 +398,7 @@ export function renderApp(root: HTMLElement): void {
       habitModalOpen = false;
       habitDraft = { ...habit, scheduleDays: [...habit.scheduleDays] };
       toastMessage = existingIndex >= 0 ? 'Habit saved' : 'Habit added';
+      saveAppData({ version: 1, habits, logs, preferences });
       draw();
     });
 

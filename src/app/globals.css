@@ -293,7 +293,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--color-lime); ou
 .weekday-column:nth-child(3) i { background: color-mix(in srgb, var(--color-mint) 82%, #343439); }
 .weekday-column span { color: var(--color-text-muted); font: 9px var(--font-mono); }
 .ranking-panel, .narrative-panel { display: flex; flex-direction: column; }
-.insight-habit-list { min-height: 0; flex: 1; margin-top: 8px; display: flex; flex-direction: column; justify-content: space-around; }
+.insight-habit-list { min-height: 0; flex: 1; margin-top: 8px; display: flex; flex-direction: column; justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; }
 .insight-habit-row { min-height: 31px; display: grid; grid-template-columns: 25px minmax(90px, 1fr) minmax(70px, 1.7fr) 40px 43px; align-items: center; gap: 7px; border: 0; border-radius: 8px; color: var(--color-text); background: transparent; text-align: left; }
 .insight-habit-row:hover, .insight-habit-row.is-selected { background: #2a2a2e; }
 .insight-habit-row .list-habit-icon { width: 23px; height: 23px; border-radius: 8px; font-size: 12px; }
