@@ -35,7 +35,7 @@ export function createHabitDraft(date: DateKey): HabitDraft {
 
 export function renderHabitsView(
   habits: Habit[], logs: HabitLog, date: DateKey, selectedId: string | null, draft: HabitDraft,
-  creating: boolean, editorOnly = false,
+  creating: boolean, editorOnly = false, animateEditorOpen = false,
 ): string {
   const selected = creating ? null : habits.find((habit) => habit.id === selectedId) ?? habits[0] ?? null;
   const editor = creating ? draft : (selected ?? draft);
@@ -67,7 +67,7 @@ export function renderHabitsView(
   const previewSchedule = scheduleLabel(editor.scheduleDays);
   const editorPanel = `
       <aside class="panel habit-editor-panel${editorOnly ? ' habit-editor-panel--modal' : ''}">
-        <div class="editor-heading"><h2>${creating ? 'New habit' : 'Edit habit'}</h2>${editorOnly ? '<button class="editor-close" type="button" data-habit-modal-close aria-label="Close new habit editor">×</button>' : !creating && selected ? '<button class="text-button" type="button" data-new-habit>＋ New</button>' : ''}</div>
+        <div class="editor-heading"><h2>${creating ? 'New habit' : 'Edit habit'}</h2>${editorOnly ? '<button class="editor-close" type="button" data-habit-modal-close aria-label="Close new habit editor"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>' : !creating && selected ? '<button class="text-button" type="button" data-new-habit>＋ New</button>' : ''}</div>
         <form class="habit-editor" data-habit-form>
           <input type="hidden" name="id" value="${editor.id ?? ''}" />
           <div class="editor-main-row">
@@ -105,7 +105,7 @@ export function renderHabitsView(
         </form>
       </aside>`;
 
-  if (editorOnly) return `<div class="habit-editor-overlay" data-habit-modal-backdrop role="presentation"><section class="habit-editor-dialog" role="dialog" aria-modal="true" aria-label="Create a new habit">${editorPanel}</section></div>`;
+  if (editorOnly) return `<div class="habit-editor-overlay${animateEditorOpen ? ' is-opening' : ''}" data-habit-modal-backdrop role="presentation"><section class="habit-editor-dialog" role="dialog" aria-modal="true" aria-label="Create a new habit">${editorPanel}</section></div>`;
 
   return `
     <div class="habits-layout">

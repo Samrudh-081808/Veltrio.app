@@ -26,6 +26,7 @@ export function renderApp(root: HTMLElement): void {
   let toastMessage = '';
   let settingsOpen = false;
   let habitModalOpen = false;
+  let habitModalOpeningAnimation = false;
   let creatingHabit = false;
   let selectedHabitId: string | null = habits[0]?.id ?? null;
   let habitDraft: HabitDraft = habits[0] ? { ...habits[0], scheduleDays: [...habits[0].scheduleDays] } : createHabitDraft(SAMPLE_TODAY);
@@ -41,7 +42,7 @@ export function renderApp(root: HTMLElement): void {
 
   const draw = (): void => {
     const scrollPositions = Array.from(
-      root.querySelectorAll<HTMLElement>('.habit-grid, .habit-list, .milestones-list, .habit-editor-dialog, .settings-popover'),
+      root.querySelectorAll<HTMLElement>('.habit-grid, .habit-list, .milestones-list, .habit-editor-dialog, .habit-editor-panel--modal, .settings-popover'),
       (element) => element.scrollTop,
     );
     const previousDoneState = new Map(
@@ -62,15 +63,16 @@ export function renderApp(root: HTMLElement): void {
               : activeView === 'habits'
                 ? renderHabitsView(habits, logs, selectedDate, selectedHabitId, habitDraft, creatingHabit)
                 : activeView === 'year'
-                  ? renderYearView(habits, logs, selectedDate, yearFilterId, revealDay)
+                  ? renderYearView(habits, logs, selectedDate, yearFilterId, revealDay, replayTimer !== undefined)
                   : renderInsightsView(habits, logs, selectedDate, insightsPeriod, insightsFilterId)}
           </section>
         </main>
-        ${habitModalOpen ? renderHabitsView(habits, logs, selectedDate, null, habitDraft, true, true) : ''}
+        ${habitModalOpen ? renderHabitsView(habits, logs, selectedDate, null, habitDraft, true, true, habitModalOpeningAnimation) : ''}
         ${toastMessage ? `<div class="toast" role="status"><span class="toast-check">✓</span><span>${toastMessage}</span><button type="button" class="toast-close" aria-label="Dismiss notification">×</button></div>` : ''}
         ${settingsOpen ? renderSettingsPanel(preferences) : ''}
       </div>
     `;
+    habitModalOpeningAnimation = false;
     if (toastTimer !== undefined) window.clearTimeout(toastTimer);
     toastTimer = undefined;
     if (toastMessage) {
@@ -80,7 +82,7 @@ export function renderApp(root: HTMLElement): void {
         draw();
       }, 2000);
     }
-    Array.from(root.querySelectorAll<HTMLElement>('.habit-grid, .habit-list, .milestones-list, .habit-editor-dialog, .settings-popover'))
+    Array.from(root.querySelectorAll<HTMLElement>('.habit-grid, .habit-list, .milestones-list, .habit-editor-dialog, .habit-editor-panel--modal, .settings-popover'))
       .forEach((element, index) => {
         element.style.scrollBehavior = 'auto';
         element.scrollTop = scrollPositions[index] ?? 0;
@@ -102,10 +104,7 @@ export function renderApp(root: HTMLElement): void {
     root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button) => {
       button.addEventListener('click', () => {
         const nextView = button.dataset.view as AppView | undefined;
-        if (nextView) {
-          activeView = nextView;
-          draw();
-        }
+        if (nextView) switchView(nextView);
       });
     });
 
@@ -198,8 +197,7 @@ export function renderApp(root: HTMLElement): void {
     }));
     root.querySelectorAll<HTMLButtonElement>('[data-year-date]').forEach((button) => button.addEventListener('click', () => {
       selectedDate = button.dataset.yearDate as DateKey;
-      activeView = 'today';
-      draw();
+      switchView('today');
     }));
     root.querySelector<HTMLButtonElement>('[data-replay-year]')?.addEventListener('click', () => {
       if (replayTimer !== undefined) {
@@ -208,17 +206,7 @@ export function renderApp(root: HTMLElement): void {
         draw();
         return;
       }
-      const yearStart = `${selectedDate.slice(0, 4)}-01-01` as DateKey;
-      const lastDay = Math.floor((new Date(selectedDate).getTime() - new Date(yearStart).getTime()) / 86400000) + 1;
-      revealDay = 0;
-      replayTimer = window.setInterval(() => {
-        revealDay = Math.min(lastDay, (revealDay ?? 0) + 8);
-        if (revealDay >= lastDay) {
-          window.clearInterval(replayTimer);
-          replayTimer = undefined;
-        }
-        draw();
-      }, 70);
+      startYearReplay();
     });
     root.querySelectorAll<HTMLButtonElement>('[data-period]').forEach((button) => button.addEventListener('click', () => {
       insightsPeriod = Number(button.dataset.period) as 28 | 84 | 365;
@@ -274,9 +262,10 @@ export function renderApp(root: HTMLElement): void {
         selectedHabitId = null;
         habitDraft = createHabitDraft(selectedDate);
         toastMessage = '';
-        if (activeView === 'today') habitModalOpen = true;
+        habitModalOpen = true;
+        habitModalOpeningAnimation = true;
         draw();
-        if (habitModalOpen) root.querySelector<HTMLInputElement>('[data-habit-name]')?.focus();
+        root.querySelector<HTMLInputElement>('.habit-editor-overlay [data-habit-name]')?.focus();
       });
     });
 
@@ -432,6 +421,33 @@ export function renderApp(root: HTMLElement): void {
     });
   };
 
+  const startYearReplay = (): void => {
+    if (replayTimer !== undefined) window.clearInterval(replayTimer);
+    const yearStart = `${selectedDate.slice(0, 4)}-01-01` as DateKey;
+    const lastDay = Math.floor((new Date(selectedDate).getTime() - new Date(yearStart).getTime()) / 86400000) + 1;
+    revealDay = 0;
+    replayTimer = window.setInterval(() => {
+      revealDay = Math.min(lastDay, (revealDay ?? 0) + 8);
+      if (revealDay >= lastDay) {
+        window.clearInterval(replayTimer);
+        replayTimer = undefined;
+      }
+      draw();
+    }, 70);
+    draw();
+  };
+
+  const switchView = (nextView: AppView): void => {
+    if (nextView === activeView) return;
+    if (activeView === 'year' && replayTimer !== undefined) {
+      window.clearInterval(replayTimer);
+      replayTimer = undefined;
+      revealDay = undefined;
+    }
+    activeView = nextView;
+    draw();
+  };
+
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && habitModalOpen) {
       habitModalOpen = false;
@@ -447,10 +463,7 @@ export function renderApp(root: HTMLElement): void {
     const nextView = shortcuts[event.key];
     if (nextView) {
       event.preventDefault();
-      if (activeView !== nextView) {
-        activeView = nextView;
-        draw();
-      }
+      switchView(nextView);
       root.querySelector<HTMLButtonElement>(`[data-view="${nextView}"]`)?.focus();
       return;
     }

@@ -130,5 +130,7 @@ The active app entry is `src/main.ts` → `src/app/app.ts`, not the `.tsx` scaff
 - Fixed navigation tab icons so they match tab labels by moving them to inline SVG (`currentColor`).
 - Fixed Today “New habit” action first by binding its marker, then by making it open the editor modal rather than navigating to the top or switching pages.
 - Fixed redraw scrolling by capturing inner scroll offsets and restoring them instantly, without forcing window scroll.
+- Removed the view-entry animation and removed automatic Year replay after the user asked to remove both. The Year page still has its manual Replay button.
+- Applied one theme-aware custom scrollbar treatment globally: thin rounded thumb, transparent track, no arrow buttons, hover tint; it follows dark, light, and warm theme tokens.
 - Production build last succeeded after these changes.
 - User confirmed Today’s view is completely done.

@@ -4,17 +4,17 @@ import { renderHabitIcon } from '../ui/HabitIcon';
 
 const monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const milestones = [
-  { label: 'One week', kind: 'days', goal: 7, icon: '♨', color: 'var(--color-coral)' },
-  { label: 'Thirty days', kind: 'days', goal: 30, icon: '♨', color: 'var(--color-coral)' },
-  { label: 'One hundred days', kind: 'days', goal: 100, icon: '♙', color: 'var(--color-warm-white)' },
-  { label: '500 check-ins', kind: 'checkins', goal: 500, icon: '✓', color: 'var(--color-blue)' },
-  { label: '1,000 check-ins', kind: 'checkins', goal: 1000, icon: '✓', color: 'var(--color-blue)' },
-  { label: '2,500 check-ins', kind: 'checkins', goal: 2500, icon: '♙', color: 'var(--color-blue)' },
-  { label: '25 perfect days', kind: 'perfect', goal: 25, icon: '☆', color: 'var(--color-mint)' },
-  { label: '100 perfect days', kind: 'perfect', goal: 100, icon: '♙', color: 'var(--color-mint)' },
+  { label: 'One week', kind: 'days', goal: 7, color: 'var(--color-coral)' },
+  { label: 'Thirty days', kind: 'days', goal: 30, color: 'var(--color-coral)' },
+  { label: 'One hundred days', kind: 'days', goal: 100, color: 'var(--color-warm-white)' },
+  { label: '500 check-ins', kind: 'checkins', goal: 500, color: 'var(--color-blue)' },
+  { label: '1,000 check-ins', kind: 'checkins', goal: 1000, color: 'var(--color-blue)' },
+  { label: '2,500 check-ins', kind: 'checkins', goal: 2500, color: 'var(--color-blue)' },
+  { label: '25 perfect days', kind: 'perfect', goal: 25, color: 'var(--color-mint)' },
+  { label: '100 perfect days', kind: 'perfect', goal: 100, color: 'var(--color-mint)' },
 ];
 
-export function renderYearView(habits: Habit[], logs: HabitLog, date: DateKey, filterId: string | null, revealDay?: number): string {
+export function renderYearView(habits: Habit[], logs: HabitLog, date: DateKey, filterId: string | null, revealDay?: number, replayRunning = false): string {
   const dateObj = fromDateKey(date);
   const year = dateObj.getFullYear();
   const start = `${year}-01-01` as DateKey;
@@ -93,11 +93,16 @@ export function renderYearView(habits: Habit[], logs: HabitLog, date: DateKey, f
   const milestoneCards = milestones.map((item) => {
     const value = milestoneValues[item.kind as keyof typeof milestoneValues];
     const unlocked = value >= item.goal;
-    return `<div class="milestone-card ${unlocked ? 'is-unlocked' : ''}" style="--milestone:${item.color}"><span class="milestone-badge">${unlocked ? item.icon : '♙'}</span><strong>${item.label}</strong><small>${unlocked ? 'Reached' : `${Math.min(value, item.goal)} / ${item.goal}`}</small><i><b style="width:${Math.min(100, Math.round(value / item.goal * 100))}%"></b></i></div>`;
+    const badge = !unlocked
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1"/></svg>'
+      : item.kind === 'checkins'
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>'
+        : '<span class="milestone-flame" aria-hidden="true">🔥</span>';
+    return `<div class="milestone-card ${unlocked ? 'is-unlocked' : ''}" style="--milestone:${item.color}"><span class="milestone-badge">${badge}</span><strong>${item.label}</strong><small>${unlocked ? 'Reached' : `${Math.min(value, item.goal)} / ${item.goal}`}</small><i><b style="width:${Math.min(100, Math.round(value / item.goal * 100))}%"></b></i></div>`;
   }).join('');
 
   const checkinsForHeading = selectedHabit ? checkins : summary.complete;
-  const isReplaying = revealDay !== undefined && revealDay < dayOfYearOffset(date);
+  const isReplaying = replayRunning;
 
   return `
     <div class="year-layout" style="--year-heat:${selectedHabit?.color ?? 'var(--color-lime)'}">
