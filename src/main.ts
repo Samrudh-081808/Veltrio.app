@@ -134,7 +134,13 @@ signInForm?.addEventListener('submit', async (event) => {
       if (data.user) await openAccount(data.user.id, data.user.email ?? email);
     }
   } catch (error) {
-    showMessage(error instanceof Error ? error.message : 'Could not authenticate. Please try again.', true);
+    const errorMessage = error instanceof Error ? error.message : '';
+    const normalizedError = errorMessage.toLowerCase();
+    if (!creatingAccount && (normalizedError.includes('invalid login credentials') || normalizedError.includes('invalid credentials'))) {
+      showMessage('We couldn’t sign you in. If you haven’t created an account yet, choose “Create an account” below. Otherwise, check your email and password.', true);
+    } else {
+      showMessage(errorMessage || 'Could not authenticate. Please try again.', true);
+    }
   } finally {
     setBusy(false);
   }
