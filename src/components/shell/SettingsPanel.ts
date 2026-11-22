@@ -12,7 +12,7 @@ function icon(name: keyof typeof settingsIcons): string {
   return `<svg class="settings-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${settingsIcons[name]}</svg>`;
 }
 
-export function renderSettingsPanel(preferences: AppPreferences, weekStartOpen = false, isAccount = false, smoothCursorEnabled = false, smoothCursorAvailable = true): string {
+export function renderSettingsPanel(preferences: AppPreferences, weekStartOpen = false, isAccount = false, smoothCursorEnabled = false, smoothCursorAvailable = true, usernameOnly = false): string {
   return `
     <aside class="settings-popover" aria-label="Settings">
       <div class="settings-popover-head"><div><span class="eyebrow">YOUR SPACE</span><h2>Settings</h2></div><button type="button" class="settings-close" data-settings-close aria-label="Close settings">×</button></div>
@@ -29,7 +29,7 @@ export function renderSettingsPanel(preferences: AppPreferences, weekStartOpen =
       <label class="settings-action import-action">${icon('import')}<span>Import JSON backup</span><input type="file" accept="application/json,.json" data-import-data /></label>
       ${isAccount ? '' : `<button class="settings-action" type="button" data-load-sample>${icon('sample')}<span>Load sample year</span></button>`}
       ${isAccount ? '' : `<button class="settings-action is-danger" type="button" data-reset-data>${icon('reset')}<span>Start fresh</span></button>`}
-      <p class="settings-footnote">${isAccount ? 'Your habits sync securely to your account.' : 'Your habits are saved in this browser.'}</p>
+      <p class="settings-footnote">${usernameOnly ? 'Synced to your username-only space. This browser session is the only recovery method.' : isAccount ? 'Your habits sync securely to your account.' : 'Your habits are saved in this browser.'}</p>
     </aside>
   `;
 }

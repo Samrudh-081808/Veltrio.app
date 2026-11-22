@@ -3,6 +3,7 @@ import './app/globals.css';
 import './app/signin.css';
 import { renderApp } from './app/app';
 import { flushCloudSaves, loadAccountData, setDemoMode, setStorageUser } from './features/habits/habit-storage';
+import type { HabitAppData } from './features/habits/habit-storage';
 import { isSupabaseConfigured, requireSupabase } from './supabase/client';
 import { mountSmoothCursor } from './components/ui/SmoothCursor';
 import { mountTooltipLayer } from './components/ui/Tooltip';
@@ -35,7 +36,8 @@ if (cursorToggle) {
 }
 
 let busy = false;
-let creatingAccount = false;
+let signingIn = false;
+let hasSavedAnonymousSession = false;
 
 function showMessage(message: string, isError = false): void {
   if (!signInMessage) return;
@@ -49,40 +51,95 @@ function setBusy(value: boolean): void {
   if (submit) submit.disabled = value;
 }
 
-function setCreateAccountMode(creating: boolean): void {
-  creatingAccount = creating;
+function setSignInMode(value: boolean): void {
+  signingIn = value;
   const heading = document.querySelector<HTMLElement>('#signin-title');
   const description = document.querySelector<HTMLElement>('.signin-description');
-  const footerPrompt = document.querySelector<HTMLElement>('#signin-footer-prompt');
-  const submit = signInForm?.querySelector<HTMLButtonElement>('.signin-submit');
-  const toggle = document.querySelector<HTMLButtonElement>('#create-account');
-  const password = document.querySelector<HTMLInputElement>('#signin-password');
-  if (toggle) {
-    toggle.dataset.mode = creating ? 'create' : 'signin';
-    toggle.textContent = creating ? 'Sign in' : 'Create an account';
+  const nameLabel = document.querySelector<HTMLLabelElement>('#signin-name-label');
+  const nameWrap = document.querySelector<HTMLElement>('#signin-name-wrap');
+  const nameInput = document.querySelector<HTMLInputElement>('#signin-name');
+  const usernameLabel = document.querySelector<HTMLLabelElement>('#signin-username-label');
+  const usernameInput = document.querySelector<HTMLInputElement>('#signin-username');
+  const secretLabel = document.querySelector<HTMLLabelElement>('#signin-secret-label');
+  const secretInput = document.querySelector<HTMLInputElement>('#signin-secret');
+  const secretToggle = document.querySelector<HTMLButtonElement>('#signin-secret-toggle');
+  const securityNote = document.querySelector<HTMLElement>('.signin-security-note');
+  const submit = signInForm?.querySelector<HTMLButtonElement>('.signin-submit[type="submit"]');
+  const prompt = document.querySelector<HTMLElement>('#signin-mode-prompt');
+  const toggle = document.querySelector<HTMLButtonElement>('#signin-mode-toggle');
+  if (heading) heading.textContent = value ? 'Welcome back' : 'Create your space';
+  if (description) description.textContent = value ? 'Enter your username and secret word to open your space.' : 'Choose a name, unique username, and private secret word.';
+  if (nameLabel) nameLabel.hidden = value;
+  if (nameWrap) nameWrap.hidden = value;
+  // The name is only needed when creating a space; keep both elements out of
+  // the sign-in layout even when stylesheet rules override the native hidden display.
+  nameLabel?.style.setProperty('display', value ? 'none' : 'block');
+  nameWrap?.style.setProperty('display', value ? 'none' : 'flex');
+  if (nameInput) nameInput.required = !value;
+  if (usernameLabel) usernameLabel.textContent = value ? 'Your username' : 'Unique username';
+  if (usernameInput) {
+    usernameInput.autocomplete = 'username';
+    usernameInput.minLength = 8;
   }
-  if (heading) heading.textContent = creating ? 'Create your space' : 'Welcome back';
-  if (description) description.textContent = creating ? 'Start building a routine that feels like you.' : 'Sign in and pick up where your good habits left off.';
-  if (footerPrompt) footerPrompt.textContent = creating ? 'Already with Veltrio?' : 'New to Veltrio?';
-  if (submit) submit.innerHTML = `${creating ? 'Create account' : 'Sign in'} <svg class="signin-action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  if (password) password.autocomplete = creating ? 'new-password' : 'current-password';
-  showMessage(creating ? 'Your account keeps your habits private and in sync.' : 'Sign in to access your saved routines.');
+  if (secretLabel) secretLabel.textContent = value ? 'Secret word' : 'Create a secret word';
+  if (secretInput) {
+    secretInput.type = 'password';
+    secretInput.autocomplete = value ? 'current-password' : 'new-password';
+    secretInput.placeholder = value ? 'Enter your secret word' : 'Create a private secret word';
+  }
+  if (secretToggle) { secretToggle.setAttribute('aria-pressed', 'false'); secretToggle.setAttribute('aria-label', 'Show secret word'); }
+  if (securityNote) securityNote.hidden = false;
+  if (submit) submit.innerHTML = `${value ? 'Sign in' : 'Create my space'} <svg class="signin-action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  if (prompt) prompt.textContent = value ? 'New to Veltrio?' : 'Already have a space?';
+  if (toggle) {
+    toggle.textContent = value ? 'Create a space' : 'Sign in with username';
+    toggle.hidden = hasSavedAnonymousSession;
+  }
+  showMessage('');
 }
 
-async function openAccount(userId: string, email?: string): Promise<void> {
+document.querySelector<HTMLButtonElement>('#signin-secret-toggle')?.addEventListener('click', (event) => {
+  const input = document.querySelector<HTMLInputElement>('#signin-secret');
+  const button = event.currentTarget as HTMLButtonElement;
+  if (!input) return;
+  const visible = input.type === 'password';
+  input.type = visible ? 'text' : 'password';
+  button.setAttribute('aria-pressed', String(visible));
+  button.setAttribute('aria-label', visible ? 'Hide secret word' : 'Show secret word');
+});
+
+const secretWordInput = document.querySelector<HTMLInputElement>('#signin-secret');
+const secretWordHint = document.querySelector<HTMLElement>('#signin-secret-hint');
+secretWordInput?.addEventListener('input', () => {
+  if (!secretWordInput || !secretWordHint) return;
+  const length = [...secretWordInput.value].length;
+  const tooLong = new TextEncoder().encode(secretWordInput.value).length > 72;
+  const invalid = length > 0 && (length < 6 || tooLong);
+  secretWordHint.textContent = tooLong
+    ? 'Secret word is too long. Use up to 72 characters.'
+    : invalid
+      ? `${6 - length} more character${6 - length === 1 ? '' : 's'} needed.`
+      : signingIn
+        ? 'Enter the secret word for this space.'
+        : 'Use at least 6 characters.';
+  secretWordHint.classList.toggle('is-error', invalid);
+  secretWordHint.classList.toggle('is-valid', length >= 6 && !tooLong);
+});
+
+async function openAccount(userId: string, accountLabel?: string, initialData?: HabitAppData): Promise<void> {
   setBusy(true);
   try {
-    let accountData = await loadAccountData(userId);
+    let accountData = initialData ?? await loadAccountData(userId);
     accountData ??= {
       version: 1,
       habits: [],
       logs: {},
-      preferences: { name: email?.split('@')[0] || 'Your space', weekStartsMonday: true },
+      preferences: { name: accountLabel?.replace(/^@/, '') || 'Your space', weekStartsMonday: true },
       completionTimes: {},
     };
     setDemoMode(false);
     setStorageUser(userId);
-    renderApp(appRoot, accountData, email, userId);
+    renderApp(appRoot, accountData, accountLabel, userId);
     hideSignInTooltip?.();
     if (demoDialog) demoDialog.hidden = true;
     if (signIn) signIn.hidden = true;
@@ -95,6 +152,13 @@ async function openAccount(userId: string, email?: string): Promise<void> {
   } finally {
     setBusy(false);
   }
+}
+
+async function getAccountLabel(user: { id: string; email?: string; is_anonymous?: boolean; user_metadata?: { username?: string } }): Promise<string | undefined> {
+  if (!user.is_anonymous) return user.email;
+  if (user.user_metadata?.username) return `@${user.user_metadata.username}`;
+  const { data } = await requireSupabase().from('veltrio_profiles').select('username').eq('user_id', user.id).maybeSingle();
+  return data?.username ? `@${data.username}` : '@username';
 }
 
 function enterDemo(): void {
@@ -117,34 +181,70 @@ signInForm?.addEventListener('submit', async (event) => {
     showMessage('Authentication setup is incomplete. Add the Supabase URL and publishable key.', true);
     return;
   }
-  const email = (document.querySelector<HTMLInputElement>('#signin-email')?.value ?? '').trim();
-  const password = document.querySelector<HTMLInputElement>('#signin-password')?.value ?? '';
+  const displayName = (document.querySelector<HTMLInputElement>('#signin-name')?.value ?? '').trim();
+  const username = (document.querySelector<HTMLInputElement>('#signin-username')?.value ?? '').trim().toLowerCase();
+  const secretWord = document.querySelector<HTMLInputElement>('#signin-secret')?.value ?? '';
+  if ((!signingIn && !displayName) || !/^[a-z0-9_@#-]{8,32}$/.test(username)) {
+    showMessage(signingIn ? 'Use 8–32 characters: letters, numbers, underscore, @, #, or hyphen.' : 'Enter your name and a username with 8–32 characters: letters, numbers, underscore, @, #, or hyphen.', true);
+    return;
+  }
+  if ([...secretWord].length < 6 || new TextEncoder().encode(secretWord).length > 72) {
+    showMessage(new TextEncoder().encode(secretWord).length > 72 ? 'Your secret word is too long. Use up to 72 characters.' : 'Your secret word needs at least 6 characters.', true);
+    return;
+  }
   setBusy(true);
-  showMessage(creatingAccount ? 'Creating your account…' : 'Signing you in…');
+  showMessage(signingIn ? 'Checking your secret word…' : 'Creating your space…');
   try {
     const client = requireSupabase();
-    if (creatingAccount) {
-      const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
-      if (error) throw error;
-      if (data.session && data.user) await openAccount(data.user.id, data.user.email ?? email);
-      else showMessage('Check your email to confirm your account, then sign in.');
-    } else {
-      const { data, error } = await client.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      if (data.user) await openAccount(data.user.id, data.user.email ?? email);
+    if (signingIn) {
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      let sessionUser = sessionData.session?.user;
+      if (!sessionUser?.is_anonymous) {
+        const { data: anonymousData, error: anonymousError } = await client.auth.signInAnonymously({ options: { data: { username } } });
+        if (anonymousError) throw anonymousError;
+        sessionUser = anonymousData.user ?? undefined;
+      }
+      if (!sessionUser) throw new Error('Could not start a Veltrio session. Please try again.');
+      const { data: profile, error: profileError } = await client.rpc('verify_veltrio_secret', {
+        p_username: username,
+        p_secret_word: secretWord,
+      });
+      if (profileError) throw profileError;
+      if (!profile?.user_id) throw new Error('Username or secret word is incorrect, or sign-in is temporarily locked.');
+      const { error: metadataError } = await client.auth.updateUser({ data: { username: profile.username } });
+      if (metadataError) throw metadataError;
+      await openAccount(profile.user_id, `@${profile.username}`);
+      return;
     }
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    let sessionUser = sessionData.session?.user;
+    if (!sessionUser?.is_anonymous) {
+      const { data: anonymousData, error: anonymousError } = await client.auth.signInAnonymously({ options: { data: { display_name: displayName, username } } });
+      if (anonymousError) throw anonymousError;
+      sessionUser = anonymousData.user ?? undefined;
+    }
+    if (!sessionUser) throw new Error('Could not create your space. Please try again.');
+    const { data: profile, error: profileError } = await client.rpc('create_veltrio_profile', {
+      p_username: username,
+      p_display_name: displayName,
+      p_secret_word: secretWord,
+    });
+    if (profileError) {
+      if (profileError.code === '23505') throw new Error('That username is already taken. Try another one.');
+      throw profileError;
+    }
+    if (!profile?.user_id) throw new Error('Could not create your Veltrio profile. Please try again.');
+    await openAccount(profile.user_id, `@${profile.username}`);
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : '';
-    const normalizedError = errorMessage.toLowerCase();
-    if (!creatingAccount && (normalizedError.includes('invalid login credentials') || normalizedError.includes('invalid credentials'))) {
-      showMessage('We couldn’t sign you in. If you haven’t created an account yet, choose “Create an account” below. Otherwise, check your email and password.', true);
-    } else {
-      showMessage(errorMessage || 'Could not authenticate. Please try again.', true);
-    }
+    showMessage(error instanceof Error ? error.message : 'Could not create your space. Please try again.', true);
   } finally {
     setBusy(false);
   }
 });
+
+document.querySelector<HTMLButtonElement>('#signin-mode-toggle')?.addEventListener('click', () => setSignInMode(!signingIn));
 
 const appDemoButton = document.querySelector<HTMLButtonElement>('#app-demo');
 const demoCancelButton = document.querySelector<HTMLButtonElement>('#demo-cancel');
@@ -169,22 +269,6 @@ demoDialog?.addEventListener('keydown', (event) => {
 });
 demoContinueButton?.addEventListener('click', enterDemo);
 
-document.querySelector<HTMLButtonElement>('#forgot-password')?.addEventListener('click', async () => {
-  const email = (document.querySelector<HTMLInputElement>('#signin-email')?.value ?? '').trim();
-  if (!email) { showMessage('Enter your email address first so we know where to send the reset link.', true); return; }
-  if (!isSupabaseConfigured()) { showMessage('Authentication setup is incomplete.', true); return; }
-  setBusy(true);
-  try {
-    const { error } = await requireSupabase().auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
-    if (error) throw error;
-    showMessage('If an account exists for that address, a password reset link is on its way.');
-  } catch (error) { showMessage(error instanceof Error ? error.message : 'Could not send the reset link.', true); }
-  finally { setBusy(false); }
-});
-
-document.querySelector<HTMLButtonElement>('#create-account')?.addEventListener('click', () => setCreateAccountMode(!creatingAccount));
-if (new URLSearchParams(window.location.search).has('signup')) setCreateAccountMode(true);
-
 window.addEventListener('veltrio:signout-request', async (event) => {
   const switchAccount = (event as CustomEvent<{ switchAccount?: boolean }>).detail?.switchAccount ?? false;
   try {
@@ -193,11 +277,13 @@ window.addEventListener('veltrio:signout-request', async (event) => {
     if (error) throw error;
     setStorageUser(null);
     setDemoMode(false);
+    hasSavedAnonymousSession = false;
     window.dispatchEvent(new Event('veltrio:app-teardown'));
     appRoot.hidden = true;
     appRoot.inert = true;
     appRoot.replaceChildren();
     if (signIn) signIn.hidden = false;
+    setSignInMode(false);
     const emailInput = document.querySelector<HTMLInputElement>('#signin-email');
     const passwordInput = document.querySelector<HTMLInputElement>('#signin-password');
     if (switchAccount && emailInput) emailInput.value = '';
@@ -214,7 +300,13 @@ window.addEventListener('veltrio:signout-request', async (event) => {
 if (isSupabaseConfigured()) {
   requireSupabase().auth.getSession().then(({ data, error }) => {
     if (error) { showMessage(error.message, true); return; }
-    if (data.session?.user) void openAccount(data.session.user.id, data.session.user.email);
+    if (data.session?.user?.is_anonymous) {
+      hasSavedAnonymousSession = true;
+      setSignInMode(true);
+      showMessage('');
+    } else if (data.session?.user) {
+      void getAccountLabel(data.session.user).then((label) => openAccount(data.session!.user.id, label));
+    }
   });
 }
 
