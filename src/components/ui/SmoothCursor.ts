@@ -10,6 +10,7 @@ let mountedController: SmoothCursorController | null = null;
 const preferenceKey = 'veltrio-smooth-cursor-enabled';
 
 function readPreference(): boolean {
+  // A new visitor gets the native cursor. Smooth cursor starts only after an explicit opt-in.
   try { return window.localStorage.getItem(preferenceKey) === 'true'; }
   catch { return false; }
 }

@@ -27,6 +27,13 @@ create table if not exists public.veltrio_profile_sessions (
 
 alter table public.veltrio_profile_sessions enable row level security;
 revoke all on public.veltrio_profile_sessions from anon, authenticated;
+grant select (owner_user_id, session_user_id)
+  on public.veltrio_profile_sessions to authenticated;
+
+drop policy if exists "Users can view their own Veltrio session mapping" on public.veltrio_profile_sessions;
+create policy "Users can view their own Veltrio session mapping"
+  on public.veltrio_profile_sessions for select to authenticated
+  using (session_user_id = (select auth.uid()));
 
 alter table public.veltrio_profiles drop constraint if exists veltrio_profiles_username_check;
 alter table public.veltrio_profiles add constraint veltrio_profiles_username_check

@@ -141,15 +141,21 @@ secretWordInput?.addEventListener('input', () => {
   secretWordHint.classList.toggle('is-valid', length >= 6 && !tooLong);
 });
 
-async function openAccount(userId: string, accountLabel?: string, initialData?: HabitAppData): Promise<void> {
+async function openAccount(userId: string, accountLabel?: string, initialData?: HabitAppData, profileDisplayName?: string): Promise<void> {
   setBusy(true);
   try {
     let accountData = initialData ?? await loadAccountData(userId);
+    const storedDisplayName = profileDisplayName?.trim();
+    const usernameFallback = accountLabel?.replace(/^@/, '').trim();
+    if (accountData && storedDisplayName
+      && (!accountData.preferences.name.trim() || accountData.preferences.name.trim() === usernameFallback || accountData.preferences.name === 'Your space')) {
+      accountData.preferences.name = storedDisplayName;
+    }
     accountData ??= {
       version: 1,
       habits: [],
       logs: {},
-      preferences: { name: accountLabel?.replace(/^@/, '') || 'Your space', weekStartsMonday: true },
+      preferences: { name: profileDisplayName?.trim() || accountLabel?.replace(/^@/, '') || 'Your space', weekStartsMonday: true },
       completionTimes: {},
     };
     setDemoMode(false);
@@ -163,7 +169,7 @@ async function openAccount(userId: string, accountLabel?: string, initialData?: 
     appRoot.classList.add('is-entering');
     window.setTimeout(() => appRoot.classList.remove('is-entering'), 520);
   } catch (error) {
-    showMessage(error instanceof Error ? error.message : 'Unable to load your account data.', true);
+    showMessage(getErrorMessage(error, 'Unable to load your account data. Check the Supabase table permissions and try again.'), true);
   } finally {
     setBusy(false);
   }
@@ -229,7 +235,7 @@ signInForm?.addEventListener('submit', async (event) => {
       if (!profile?.user_id) throw new Error('Username or secret word is incorrect, or sign-in is temporarily locked.');
       const { error: metadataError } = await client.auth.updateUser({ data: { username: profile.username } });
       if (metadataError) throw metadataError;
-      await openAccount(profile.user_id, `@${profile.username}`);
+      await openAccount(profile.user_id, `@${profile.username}`, undefined, profile.display_name);
       return;
     }
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
@@ -251,7 +257,7 @@ signInForm?.addEventListener('submit', async (event) => {
       throw profileError;
     }
     if (!profile?.user_id) throw new Error('Could not create your Veltrio profile. Please try again.');
-    await openAccount(profile.user_id, `@${profile.username}`);
+    await openAccount(profile.user_id, `@${profile.username}`, undefined, profile.display_name);
   } catch (error) {
     showMessage(getErrorMessage(error, signingIn ? 'Could not sign in. Check your Supabase setup and try again.' : 'Could not create your space. Check your Supabase setup and try again.'), true);
   } finally {
