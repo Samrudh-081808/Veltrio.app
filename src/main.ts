@@ -45,6 +45,20 @@ function showMessage(message: string, isError = false): void {
   signInMessage.classList.toggle('is-error', isError);
 }
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (error && typeof error === 'object') {
+    const value = error as { message?: unknown; details?: unknown; hint?: unknown; code?: unknown };
+    const message = typeof value.message === 'string' ? value.message : '';
+    const details = typeof value.details === 'string' ? value.details : '';
+    const hint = typeof value.hint === 'string' ? value.hint : '';
+    const code = typeof value.code === 'string' ? ` (${value.code})` : '';
+    const combined = [message, details, hint].filter(Boolean).join(' — ');
+    if (combined) return `${combined}${code}`;
+  }
+  return fallback;
+}
+
 function setBusy(value: boolean): void {
   busy = value;
   const submit = signInForm?.querySelector<HTMLButtonElement>('.signin-submit');
@@ -116,11 +130,11 @@ secretWordInput?.addEventListener('input', () => {
   const tooLong = new TextEncoder().encode(secretWordInput.value).length > 72;
   const invalid = length > 0 && (length < 6 || tooLong);
   secretWordHint.textContent = tooLong
-    ? 'Secret word is too long. Use up to 72 characters.'
+    ? 'Too long. Use up to 72 characters.'
     : invalid
       ? `${6 - length} more character${6 - length === 1 ? '' : 's'} needed.`
-      : signingIn
-        ? 'Enter the secret word for this space.'
+      : length >= 6
+        ? 'Secret phrase acceptable.'
         : 'Use at least 6 characters.';
   secretWordHint.classList.toggle('is-error', invalid);
   secretWordHint.classList.toggle('is-valid', length >= 6 && !tooLong);
@@ -238,7 +252,7 @@ signInForm?.addEventListener('submit', async (event) => {
     if (!profile?.user_id) throw new Error('Could not create your Veltrio profile. Please try again.');
     await openAccount(profile.user_id, `@${profile.username}`);
   } catch (error) {
-    showMessage(error instanceof Error ? error.message : 'Could not create your space. Please try again.', true);
+    showMessage(getErrorMessage(error, signingIn ? 'Could not sign in. Check your Supabase setup and try again.' : 'Could not create your space. Check your Supabase setup and try again.'), true);
   } finally {
     setBusy(false);
   }
