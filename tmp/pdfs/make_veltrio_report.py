@@ -42,8 +42,8 @@ c.setSubject('Product overview, interface, architecture, and deployment notes')
 
 def bg(page, title=None, eyebrow=None):
     c.setFillColor(INK); c.rect(0, 0, W, H, fill=1, stroke=0)
-    c.saveState(); c.setFillAlpha(.10); c.setFillColor(MINT); c.circle(W-35, H-60, 160, fill=1, stroke=0)
-    c.setFillAlpha(.055); c.setFillColor(VIOLET); c.circle(30, 70, 150, fill=1, stroke=0); c.restoreState()
+    c.setFillColor(HexColor('#151A19')); c.circle(W+28, H+18, 102, fill=1, stroke=0)
+    c.setFillColor(HexColor('#141518')); c.circle(-28, 10, 72, fill=1, stroke=0)
     if page > 1:
         brand(38, H-43, 18)
         c.setFillColor(MUTED); c.setFont('Consolas', 7.3); c.drawRightString(W-38, H-35, f'VELTRIO  /  PROJECT REPORT  /  {page:02d}')
@@ -59,8 +59,9 @@ def bg(page, title=None, eyebrow=None):
 def brand(x, y, size=36):
     c.saveState(); c.setLineCap(1); c.setLineJoin(1)
     def path(points, color, width):
-        p = c.beginPath(); p.moveTo(x+points[0][0]*size/100, y+points[0][1]*size/100)
-        for px,py in points[1:]: p.lineTo(x+px*size/100, y+py*size/100)
+        # SVG coordinates grow downward; ReportLab's PDF coordinates grow upward.
+        p = c.beginPath(); p.moveTo(x+points[0][0]*size/100, y+(100-points[0][1])*size/100)
+        for px,py in points[1:]: p.lineTo(x+px*size/100, y+(100-py)*size/100)
         c.setStrokeColor(color); c.setLineWidth(width*size/100); c.drawPath(p, stroke=1, fill=0)
     path([(15,24),(47,78),(53,78),(69,55)], HexColor('#8295A4'), 12)
     path([(29,24),(47,51),(57,51),(69,24)], HexColor('#BEC99B'), 12)
@@ -103,13 +104,15 @@ def section_label(x,y,label,color=LIME):
 
 # Page 1: cover
 bg(1)
-brand(40,H-144,52)
+# The mark is taller than the wordmark; raise it so its visual center aligns
+# with the combined title and tagline block.
+brand(40,H-134,52)
 c.setFillColor(TEXT); c.setFont('Segoe-Bold',30); c.drawString(103,H-111,'Veltrio')
 c.setFillColor(MUTED); c.setFont('Consolas',8); c.drawString(105,H-128,'DAILY HABITS, DESIGNED TO LAST')
-c.setFillColor(LIME); c.setFont('Consolas',8); c.drawString(40,H-194,'PROJECT REPORT  /  REPOSITORY OVERVIEW')
+c.setFillColor(LIME); c.setFont('Consolas',8); c.drawString(40,H-194,'PRODUCT & BUILD OVERVIEW')
 c.setFillColor(TEXT); c.setFont('Segoe-Bold',31); c.drawString(40,H-240,'Small steps.')
 c.setFillColor(TEXT); c.setFont('Segoe-Bold',31); c.drawString(40,H-277,'Stronger days.')
-text(42,H-310,'A visual and technical overview of Veltrio: a thoughtful habit tracker built around daily check-ins, flexible routines, and useful reflection.',11,SOFT,'Segoe',17,470)
+text(42,H-310,'An introduction to Veltrio: a thoughtful habit tracker built around daily check-ins, flexible routines, and useful reflection - plus the ideas and structure behind the app.',11,SOFT,'Segoe',17,470)
 
 hero=ROOT/'src/product-showcase/today.png'
 image_fit(hero,40,311,W-80,240)
@@ -188,45 +191,58 @@ section_label(55,143,'A NOTE ON THE SCREENSHOTS',WARM)
 text(55,124,'These are bundled product-showcase captures with illustrative sample data. They demonstrate the interface and should not be read as a live account or measured product outcomes.',8.1,SOFT,'Segoe',11,475)
 c.showPage()
 
-# Page 5: architecture and operations
-bg(5,'How the project fits together','04  /  ARCHITECTURE & DELIVERY')
-text(38,H-137,'A small, multi-entry Vite project keeps the product app and its marketing page separate while sharing brand assets.',9.1,SOFT,'Segoe',13,510)
+# Page 5: how the application was built
+bg(5,'How the app was built','04  /  PRODUCT ENGINEERING')
+text(38,H-137,'Veltrio is a purpose-built browser app: its interface, habit logic, and visual system are assembled from small TypeScript modules and shared CSS.',9.1,SOFT,'Segoe',13,510)
 
 # architecture diagram
 card(38,557,519,125)
-section_label(54,664,'RUNTIME FLOW')
-boxes=[(54,592,103,48,'index.html','Sign-in + app shell',MINT),(180,592,103,48,'src/main.ts','Session + routing',LIME),(306,592,103,48,'src/app/app.ts','Views + interactions',BLUE),(432,592,106,48,'Habit modules','Rules + UI',VIOLET)]
+section_label(54,664,'FROM PAGE LOAD TO THE DAILY VIEW')
+boxes=[(54,592,103,48,'index.html','App entry + sign-in',MINT),(180,592,103,48,'src/main.ts','Starts the session',LIME),(306,592,103,48,'src/app/app.ts','App state + redraws',BLUE),(432,592,106,48,'View modules','Screen markup',VIOLET)]
 for x,y,w,h,title,sub,col in boxes:
     card(x,y,w,h,fill=PANEL2,stroke=BORDER,r=8); c.setFillColor(col); c.setFont('Consolas',7.1); c.drawString(x+9,y+29,title)
     c.setFillColor(SOFT); c.setFont('Segoe',6.7); c.drawString(x+9,y+14,sub)
 for x in [157,283,409]:
     c.setStrokeColor(MUTED); c.setLineWidth(1); c.line(x+3,616,x+17,616); c.line(x+13,620,x+17,616); c.line(x+13,612,x+17,616)
-text(55,575,'The custom view modules render HTML from TypeScript; styles are centralized in the app theme and global stylesheet.',7.6,MUTED,'Segoe',10,475)
+text(55,575,'Each screen is composed from TypeScript-rendered HTML; shared tokens and CSS give the views one visual language.',7.6,MUTED,'Segoe',10,475)
 
 card(38,372,252,158)
 section_label(54,510,'REPOSITORY MAP',MINT)
-map_lines=[('index.html','app entry shell'),('product.html','marketing page'),('src/app/','state, views, theme'),('src/components/','shell and shared UI'),('src/features/habits/','types, calculations, persistence'),('src/product-showcase/','product screenshots + tech icons'),('public/icons/','brand and interface icons'),('supabase/','schema, auth, access policies')]
+map_lines=[('index.html','habit-tracker app'),('product.html','product introduction'),('src/app/','state, views, theme'),('src/components/','navigation and UI'),('src/features/habits/','models and calculations'),('src/product-showcase/','screen captures + tech icons'),('public/icons/','brand and habit symbols'),('supabase/','database setup scripts')]
 yy=489
 for left,right in map_lines:
     c.setFillColor(TEXT); c.setFont('Consolas',6.8); c.drawString(54,yy,left)
     c.setFillColor(MUTED); c.setFont('Segoe',6.8); c.drawString(167,yy,right); yy-=16
 
 card(305,372,252,158)
-section_label(321,510,'DATA & ACCOUNT FLOW',LIME)
-text(321,489,'Local mode',8.5,TEXT,'Segoe-Semibold')
-text(321,474,'Without an account, app state is saved in browser storage.',7.7,SOFT,'Segoe',10,218)
-text(321,445,'Supabase mode',8.5,TEXT,'Segoe-Semibold')
-text(321,430,'Username + secret word verify a profile; the secret is stored as a salted bcrypt hash. Account data and avatar files use Supabase with row-level policies.',7.7,SOFT,'Segoe',10,218)
+section_label(321,510,"THE APP'S BUILDING BLOCKS",LIME)
+parts=[('Product shell','Header, navigation, settings, account panel'),('Screen modules','Today, Habits, Year, Insights'),('Habit model','Typed routines, schedules, logs, history'),('Visual system','Theme tokens, icons, cards, motion')]
+yy=489
+for i,(head,body) in enumerate(parts):
+    col=[MINT,YELLOW,CORAL,VIOLET][i]
+    c.setFillColor(col); c.circle(325,yy+3,2.5,fill=1,stroke=0)
+    c.setFillColor(TEXT); c.setFont('Segoe-Semibold',7.8); c.drawString(334,yy,head)
+    text(334,yy-11,body,6.9,SOFT,'Segoe',8,207)
+    yy-=35
 
-card(38,184,519,164,fill=HexColor('#211F1A'),stroke=HexColor('#66563A'))
-section_label(54,328,'DEPLOYMENT & SECURITY NOTES',YELLOW)
-bullet(54,306,'Required setup','Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in Vercel; enable Supabase anonymous sign-ins and apply the SQL scripts in the correct order.',YELLOW,485)
-bullet(54,265,'Current account-data follow-up','The latest shared deployment screenshot showed profile creation followed by a data-load error. The repository includes fix-session-data-access.sql; apply it in Supabase before retesting account creation and sign-in.',CORAL,485)
-bullet(54,217,'Recovery and credential limits','There is no email recovery. Anyone with the username and secret phrase can access the space; six-character phrases are allowed, so users should choose a stronger private phrase.',WARM,485)
-
-section_label(40,151,'BUILD & STATUS')
-text(40,132,'Build command: npm run build  /  Vite production output: dist/  /  Automated test suite: not present in the repository.',8.3,SOFT,'Segoe',12,510)
-text(40,101,'Project is a browser app plus a separate product page. Supabase access depends on project configuration and applied policies; this report does not claim a live backend verification.',7.4,MUTED,'Segoe',11,510)
+card(38,184,519,164,fill=HexColor('#1D211C'),stroke=HexColor('#485238'))
+section_label(54,328,'THE IMPLEMENTATION, STEP BY STEP',LIME)
+build_steps=[
+    ('01  Model the routine','A habit stores its type, target, schedule, color, and history.'),
+    ('02  Calculate the day','Reusable date-based functions derive due habits, progress, completion, and streaks.'),
+    ('03  Render the experience','View modules combine those results into cards, tables, heat maps, and charts.'),
+    ('04  Keep the rhythm','Changes are saved with preferences and logs; screens redraw while preserving useful scroll position.'),
+]
+for i,(head,body) in enumerate(build_steps):
+    xx=55+(i%2)*246; yy=300-(i//2)*55
+    c.setFillColor([MINT,YELLOW,BLUE,VIOLET][i]); c.circle(xx+3,yy+2,2.8,fill=1,stroke=0)
+    c.setFillColor(TEXT); c.setFont('Segoe-Semibold',8.1); c.drawString(xx+13,yy,head)
+    text(xx+13,yy-14,body,7.2,SOFT,'Segoe',9.5,218)
+section_label(40,151,'TECHNOLOGY')
+tech_x=40
+for label,col in [('TypeScript',BLUE),('Vite',VIOLET),('HTML',CORAL),('CSS',MINT),('Supabase',LIME)]:
+    tech_x += chip(tech_x,111,label,col)+8
+text(40,83,'The separate product page uses the same brand assets and showcases the app through bundled screen captures.',7.6,MUTED,'Segoe',11,510)
 c.showPage()
 
 c.save()
