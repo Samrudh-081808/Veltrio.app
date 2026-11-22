@@ -11,7 +11,7 @@ from PIL import Image
 ROOT = Path(r'D:\HabitLark')
 OUT = Path(r'C:\Users\Samrudh\Documents\Codex\2026-11-22\referenced-chatgpt-conversation-this-is-an-2\outputs')
 OUT.mkdir(parents=True, exist_ok=True)
-PDF = OUT / 'Veltrio_Project_Report.pdf'
+PDF = OUT / 'Veltrio_Project_Report_Final.pdf'
 W, H = A4
 
 INK = HexColor('#111113')
@@ -106,7 +106,7 @@ def section_label(x,y,label,color=LIME):
 bg(1)
 # The mark is taller than the wordmark; raise it so its visual center aligns
 # with the combined title and tagline block.
-brand(40,H-134,52)
+brand(40,H-132,52)
 c.setFillColor(TEXT); c.setFont('Segoe-Bold',30); c.drawString(103,H-111,'Veltrio')
 c.setFillColor(MUTED); c.setFont('Consolas',8); c.drawString(105,H-128,'DAILY HABITS, DESIGNED TO LAST')
 c.setFillColor(LIME); c.setFont('Consolas',8); c.drawString(40,H-194,'PRODUCT & BUILD OVERVIEW')

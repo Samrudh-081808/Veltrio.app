@@ -182,6 +182,23 @@ async function getAccountLabel(user: { id: string; email?: string; is_anonymous?
   return data?.username ? `@${data.username}` : '@username';
 }
 
+async function restoreAnonymousAccount(user: { id: string; user_metadata?: { username?: string } }): Promise<void> {
+  // Anonymous Supabase sessions are device credentials. For username-based
+  // spaces, that session ID differs from the profile/data owner ID, so resolve
+  // the mapping before loading account data after a reload.
+  const { data, error } = await requireSupabase().rpc('get_veltrio_profile_for_session');
+  if (error) throw error;
+  const profile = data as { user_id?: string; username?: string; display_name?: string } | null;
+  if (!profile?.user_id) {
+    setStorageUser(null);
+    setSignInMode(true);
+    showMessage('Please sign in to reopen your space.');
+    return;
+  }
+  const username = profile.username ?? user.user_metadata?.username;
+  await openAccount(profile.user_id, username ? `@${username}` : '@username', undefined, profile.display_name);
+}
+
 function enterDemo(): void {
   setDemoMode(true);
   setStorageUser(null);
@@ -321,8 +338,9 @@ if (isSupabaseConfigured()) {
   requireSupabase().auth.getSession().then(({ data, error }) => {
     if (error) { showMessage(error.message, true); return; }
     if (data.session?.user?.is_anonymous) {
-      setSignInMode(true);
-      showMessage('');
+      void restoreAnonymousAccount(data.session.user).catch((restoreError: unknown) => {
+        showMessage(getErrorMessage(restoreError, 'Unable to restore your saved session. Please sign in again.'), true);
+      });
     } else if (data.session?.user) {
       void getAccountLabel(data.session.user).then((label) => openAccount(data.session!.user.id, label));
     }
