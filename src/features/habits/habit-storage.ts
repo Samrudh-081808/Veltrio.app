@@ -1,10 +1,26 @@
 import type { Habit, HabitLog } from './habit-types';
+import { requireSupabase } from '../../supabase/client';
 
 const STORAGE_KEY = 'habitlark.website.v1';
+let demoMode = false;
+let currentUserId: string | null = null;
+let pendingCloudSave: number | undefined;
+let pendingCloudWrite: { userId: string; data: HabitAppData } | undefined;
+let cloudSaveQueue = Promise.resolve();
+
+export function setDemoMode(enabled: boolean): void {
+  demoMode = enabled;
+  if (enabled) currentUserId = null;
+}
+
+export function setStorageUser(userId: string | null): void {
+  currentUserId = userId;
+}
 
 export type AppPreferences = {
   name: string;
   weekStartsMonday: boolean;
+  avatarUrl?: string;
 };
 
 export type HabitAppData = {
@@ -21,6 +37,7 @@ export const defaultPreferences: AppPreferences = {
 };
 
 export function loadAppData(fallbackHabits: Habit[], fallbackLogs: HabitLog): HabitAppData {
+  if (demoMode || currentUserId) return makeData(fallbackHabits, fallbackLogs, defaultPreferences);
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return makeData(fallbackHabits, fallbackLogs, defaultPreferences);
@@ -30,12 +47,61 @@ export function loadAppData(fallbackHabits: Habit[], fallbackLogs: HabitLog): Ha
   }
 }
 
+export function loadLocalAppData(): HabitAppData | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? parseAppData(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function saveAppData(data: HabitAppData): void {
+  if (demoMode) return;
+  if (currentUserId) {
+    const userId = currentUserId;
+    const snapshot = makeData(data.habits, data.logs, data.preferences, data.completionTimes);
+    pendingCloudWrite = { userId, data: snapshot };
+    if (pendingCloudSave !== undefined) window.clearTimeout(pendingCloudSave);
+    pendingCloudSave = window.setTimeout(() => {
+      pendingCloudSave = undefined;
+      queueCloudWrite();
+    }, 350);
+    return;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {
     // The app remains usable in memory if browser storage is unavailable.
   }
+}
+
+export async function flushCloudSaves(): Promise<void> {
+  if (pendingCloudSave !== undefined) window.clearTimeout(pendingCloudSave);
+  pendingCloudSave = undefined;
+  queueCloudWrite();
+  await cloudSaveQueue;
+}
+
+function queueCloudWrite(): void {
+  const write = pendingCloudWrite;
+  if (!write) return;
+  pendingCloudWrite = undefined;
+  cloudSaveQueue = cloudSaveQueue.then(() => saveAccountData(write.userId, write.data)).catch((error: unknown) => {
+    window.dispatchEvent(new CustomEvent('veltrio:cloud-save-error', { detail: error }));
+  });
+}
+
+export async function loadAccountData(userId: string): Promise<HabitAppData | null> {
+  const { data, error } = await requireSupabase().from('user_app_data').select('data').eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return parseAppData(JSON.stringify(data.data));
+}
+
+export async function saveAccountData(userId: string, data: HabitAppData): Promise<void> {
+  const { error } = await requireSupabase().from('user_app_data').upsert({ user_id: userId, data }, { onConflict: 'user_id' });
+  if (error) throw error;
 }
 
 export function parseAppData(raw: string): HabitAppData {
@@ -47,7 +113,11 @@ export function parseAppData(raw: string): HabitAppData {
     throw new Error('The backup contains invalid habit data.');
   }
   const preferences = isPreferences(parsed.preferences)
-    ? { name: parsed.preferences.name, weekStartsMonday: parsed.preferences.weekStartsMonday }
+    ? {
+      name: parsed.preferences.name,
+      weekStartsMonday: parsed.preferences.weekStartsMonday,
+      ...(typeof parsed.preferences.avatarUrl === 'string' ? { avatarUrl: parsed.preferences.avatarUrl } : {}),
+    }
     : defaultPreferences;
   const completionTimes = isCompletionTimes(parsed.completionTimes) ? parsed.completionTimes : {};
   return makeData(parsed.habits, parsed.logs, preferences, completionTimes);
@@ -118,5 +188,6 @@ function isHabitLog(value: Record<string, unknown>): value is HabitLog {
 function isPreferences(value: unknown): value is AppPreferences {
   return isRecord(value)
     && typeof value.name === 'string'
-    && typeof value.weekStartsMonday === 'boolean';
+    && typeof value.weekStartsMonday === 'boolean'
+    && (value.avatarUrl === undefined || typeof value.avatarUrl === 'string');
 }

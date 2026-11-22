@@ -1,192 +1,216 @@
 import './app/tokens.css';
 import './app/globals.css';
+import './app/signin.css';
 import { renderApp } from './app/app';
+import { flushCloudSaves, loadAccountData, setDemoMode, setStorageUser } from './features/habits/habit-storage';
+import { isSupabaseConfigured, requireSupabase } from './supabase/client';
+import { mountSmoothCursor } from './components/ui/SmoothCursor';
+import { mountTooltipLayer } from './components/ui/Tooltip';
 
-const root = document.querySelector<HTMLDivElement>('#app');
+const signIn = document.querySelector<HTMLElement>('#signin-screen');
+const signInForm = document.querySelector<HTMLFormElement>('#signin-form');
+const signInMessage = document.querySelector<HTMLElement>('#signin-message');
+const demoDialog = document.querySelector<HTMLElement>('#demo-dialog');
+const appRootElement = document.querySelector<HTMLDivElement>('#app');
+if (!appRootElement) throw new Error('App root element #app was not found.');
+const appRoot: HTMLDivElement = appRootElement;
+if (signIn) signIn.style.visibility = 'visible';
+const hideSignInTooltip = signIn ? mountTooltipLayer(signIn) : undefined;
 
-if (!root) {
-  throw new Error('App root element #app was not found.');
+const smoothCursor = mountSmoothCursor();
+const cursorToggle = document.querySelector<HTMLButtonElement>('#signin-cursor-toggle');
+if (cursorToggle) {
+  cursorToggle.disabled = !smoothCursor;
+  const initiallySmooth = Boolean(smoothCursor?.isEnabled());
+  cursorToggle.setAttribute('aria-pressed', String(initiallySmooth));
+  cursorToggle.setAttribute('aria-label', initiallySmooth ? 'Use the system cursor' : 'Use the smooth cursor');
+  cursorToggle.title = initiallySmooth ? 'Switch to the system cursor' : 'Switch to the smooth cursor';
+  cursorToggle.addEventListener('click', () => {
+    if (!smoothCursor) return;
+    const enabled = smoothCursor.toggle();
+    cursorToggle.setAttribute('aria-pressed', String(enabled));
+    cursorToggle.setAttribute('aria-label', enabled ? 'Use the system cursor' : 'Use the smooth cursor');
+    cursorToggle.title = enabled ? 'Switch to the system cursor' : 'Switch to the smooth cursor';
+  });
 }
 
-try {
-  renderApp(root);
-  initializeStartupSplash(root);
-} catch (error) {
-  document.querySelector('#startup-splash')?.remove();
-  root.inert = false;
-  throw error;
+let busy = false;
+let creatingAccount = false;
+
+function showMessage(message: string, isError = false): void {
+  if (!signInMessage) return;
+  signInMessage.textContent = message;
+  signInMessage.classList.toggle('is-error', isError);
 }
 
-function initializeStartupSplash(root: HTMLElement): void {
-  const splash = document.querySelector<HTMLElement>('#startup-splash');
+function setBusy(value: boolean): void {
+  busy = value;
+  const submit = signInForm?.querySelector<HTMLButtonElement>('.signin-submit');
+  if (submit) submit.disabled = value;
+}
 
-  const mark = splash?.querySelector<HTMLImageElement>('.startup-splash-mark');
-  const title = splash?.querySelector<HTMLElement>('.startup-splash-title');
-  const lockup = splash?.querySelector<HTMLElement>('.startup-brand-lockup');
-  const targetMark = root.querySelector<HTMLImageElement>('.brand-mark');
-  const brand = root.querySelector<HTMLElement>('.brand');
-  const brandTitle = brand?.querySelector<HTMLElement>('span');
-  const appFrame = root.querySelector<HTMLElement>('.app-frame');
-  const continueButton = splash?.querySelector<HTMLButtonElement>('#startup-continue');
+function setCreateAccountMode(creating: boolean): void {
+  creatingAccount = creating;
+  const heading = document.querySelector<HTMLElement>('#signin-title');
+  const description = document.querySelector<HTMLElement>('.signin-description');
+  const footerPrompt = document.querySelector<HTMLElement>('#signin-footer-prompt');
+  const submit = signInForm?.querySelector<HTMLButtonElement>('.signin-submit');
+  const toggle = document.querySelector<HTMLButtonElement>('#create-account');
+  const password = document.querySelector<HTMLInputElement>('#signin-password');
+  if (toggle) {
+    toggle.dataset.mode = creating ? 'create' : 'signin';
+    toggle.textContent = creating ? 'Sign in' : 'Create an account';
+  }
+  if (heading) heading.textContent = creating ? 'Create your space' : 'Welcome back';
+  if (description) description.textContent = creating ? 'Start building a routine that feels like you.' : 'Sign in and pick up where your good habits left off.';
+  if (footerPrompt) footerPrompt.textContent = creating ? 'Already with Veltrio?' : 'New to Veltrio?';
+  if (submit) submit.innerHTML = `${creating ? 'Create account' : 'Sign in'} <svg class="signin-action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  if (password) password.autocomplete = creating ? 'new-password' : 'current-password';
+  showMessage(creating ? 'Your account keeps your habits private and in sync.' : 'Sign in to access your saved routines.');
+}
 
-  if (!splash || !mark || !title || !lockup || !targetMark || !brand || !brandTitle || !appFrame || !continueButton) {
-    splash?.remove();
-    root.inert = false;
+async function openAccount(userId: string, email?: string): Promise<void> {
+  setBusy(true);
+  try {
+    let accountData = await loadAccountData(userId);
+    accountData ??= {
+      version: 1,
+      habits: [],
+      logs: {},
+      preferences: { name: email?.split('@')[0] || 'Your space', weekStartsMonday: true },
+      completionTimes: {},
+    };
+    setDemoMode(false);
+    setStorageUser(userId);
+    renderApp(appRoot, accountData, email, userId);
+    hideSignInTooltip?.();
+    if (demoDialog) demoDialog.hidden = true;
+    if (signIn) signIn.hidden = true;
+    appRoot.hidden = false;
+    appRoot.inert = false;
+    appRoot.classList.add('is-entering');
+    window.setTimeout(() => appRoot.classList.remove('is-entering'), 520);
+  } catch (error) {
+    showMessage(error instanceof Error ? error.message : 'Unable to load your account data.', true);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function enterDemo(): void {
+  setDemoMode(true);
+  setStorageUser(null);
+  renderApp(appRoot);
+  hideSignInTooltip?.();
+  if (demoDialog) demoDialog.hidden = true;
+  if (signIn) signIn.hidden = true;
+  appRoot.hidden = false;
+  appRoot.inert = false;
+  appRoot.classList.add('is-entering');
+  window.setTimeout(() => appRoot.classList.remove('is-entering'), 520);
+}
+
+signInForm?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (busy || !signInForm.reportValidity()) return;
+  if (!isSupabaseConfigured()) {
+    showMessage('Authentication setup is incomplete. Add the Supabase URL and publishable key.', true);
     return;
   }
-
-  root.inert = true;
-  void document.fonts.ready.then(() => {
-    if (continueButton.isConnected) continueButton.disabled = false;
-  });
-
-  continueButton.addEventListener('click', () => {
-    continueButton.disabled = true;
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const animations: Animation[] = [];
-    let unlockTimer: number | undefined;
-    const unlockApp = (): void => {
-      root.inert = false;
-      unlockTimer = undefined;
-    };
-
-    if (prefersReducedMotion) {
-      animations.push(splash.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 180,
-        easing: 'ease-out',
-        fill: 'forwards',
-      }));
-      animations.push(appFrame.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: 180,
-        easing: 'ease-out',
-        fill: 'both',
-      }));
-      unlockTimer = window.setTimeout(unlockApp, 180);
+  const email = (document.querySelector<HTMLInputElement>('#signin-email')?.value ?? '').trim();
+  const password = document.querySelector<HTMLInputElement>('#signin-password')?.value ?? '';
+  setBusy(true);
+  showMessage(creatingAccount ? 'Creating your account…' : 'Signing you in…');
+  try {
+    const client = requireSupabase();
+    if (creatingAccount) {
+      const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+      if (error) throw error;
+      if (data.session && data.user) await openAccount(data.user.id, data.user.email ?? email);
+      else showMessage('Check your email to confirm your account, then sign in.');
     } else {
-      const lockupRect = lockup.getBoundingClientRect();
-      const markFrom = mark.getBoundingClientRect();
-      const titleFrom = title.getBoundingClientRect();
-      const markTo = targetMark.getBoundingClientRect();
-      const titleTo = brandTitle.getBoundingClientRect();
-      const buttonRect = continueButton.getBoundingClientRect();
-      const rippleX = buttonRect.left + buttonRect.width / 2;
-      const rippleY = buttonRect.top + buttonRect.height / 2;
-      const maxX = Math.max(rippleX, window.innerWidth - rippleX);
-      const maxY = Math.max(rippleY, window.innerHeight - rippleY);
-      const rippleRadius = Math.ceil(Math.hypot(maxX, maxY) + 8);
-      const titleToStyle = getComputedStyle(brandTitle);
-      const moveToHeader = (element: HTMLElement, from: DOMRect, to: DOMRect): Animation => {
-        const deltaX = to.left + to.width / 2 - (from.left + from.width / 2);
-        const deltaY = to.top + to.height / 2 - (from.top + from.height / 2);
-        const scaleX = to.width / from.width;
-        const scaleY = to.height / from.height;
-        element.style.position = 'fixed';
-        element.style.left = `${from.left}px`;
-        element.style.top = `${from.top}px`;
-        element.style.width = `${from.width}px`;
-        element.style.height = `${from.height}px`;
-        element.style.margin = '0';
-        element.style.zIndex = '100001';
-        element.style.transformOrigin = 'center';
-        return element.animate([
-          { transform: 'translate(0, 0) scale(1, 1)' },
-          { transform: `translate(${deltaX}px, ${deltaY}px) scale(${scaleX}, ${scaleY})` },
-        ], {
-          duration: 1500,
-          easing: 'cubic-bezier(.25, .46, .45, .94)',
-          fill: 'forwards',
-        });
-      };
-      const moveTitleToHeader = (): Animation => {
-        const deltaX = titleTo.left + titleTo.width / 2 - (titleFrom.left + titleFrom.width / 2);
-        const deltaY = titleTo.top + titleTo.height / 2 - (titleFrom.top + titleFrom.height / 2);
-        const scaleX = titleFrom.width / titleTo.width;
-        const scaleY = titleFrom.height / titleTo.height;
-        title.style.position = 'fixed';
-        title.style.left = `${titleFrom.left + (titleFrom.width - titleTo.width) / 2}px`;
-        title.style.top = `${titleFrom.top + (titleFrom.height - titleTo.height) / 2}px`;
-        title.style.width = `${titleTo.width}px`;
-        title.style.height = `${titleTo.height}px`;
-        title.style.margin = '0';
-        title.style.display = 'grid';
-        title.style.placeItems = 'center';
-        title.style.whiteSpace = 'nowrap';
-        title.style.fontFamily = titleToStyle.fontFamily;
-        title.style.fontSize = titleToStyle.fontSize;
-        title.style.fontWeight = titleToStyle.fontWeight;
-        title.style.letterSpacing = titleToStyle.letterSpacing;
-        title.style.lineHeight = titleToStyle.lineHeight;
-        title.style.zIndex = '100001';
-        title.style.transformOrigin = 'center';
-        return title.animate([
-          { transform: `translate(0, 0) scale(${scaleX}, ${scaleY})` },
-          { transform: `translate(${deltaX}px, ${deltaY}px) scale(1, 1)` },
-        ], {
-          duration: 1500,
-          easing: 'cubic-bezier(.25, .46, .45, .94)',
-          fill: 'forwards',
-        });
-      };
-
-      lockup.style.position = 'fixed';
-      lockup.style.left = `${lockupRect.left}px`;
-      lockup.style.top = `${lockupRect.top}px`;
-      lockup.style.width = `${lockupRect.width}px`;
-      lockup.style.height = `${lockupRect.height}px`;
-      lockup.style.margin = '0';
-      lockup.style.zIndex = '100001';
-      lockup.style.pointerEvents = 'none';
-      document.body.appendChild(lockup);
-      document.body.append(mark, title);
-      lockup.remove();
-      brand.style.visibility = 'hidden';
-
-      const markFlight = moveToHeader(mark, markFrom, markTo);
-      const titleFlight = moveTitleToHeader();
-      animations.push(markFlight, titleFlight);
-      void Promise.all([markFlight.finished, titleFlight.finished].map((finished) => finished.catch(() => undefined)))
-        .then(() => {
-          mark.remove();
-          title.remove();
-          lockup.remove();
-          brand.style.visibility = '';
-        });
-
-      animations.push(splash.animate([
-        { clipPath: `circle(${rippleRadius}px at ${rippleX}px ${rippleY}px)` },
-        { clipPath: `circle(0px at ${rippleX}px ${rippleY}px)` },
-      ], {
-        duration: 1500,
-        easing: 'cubic-bezier(.42, 0, .2, 1)',
-        fill: 'forwards',
-      }));
-      animations.push(appFrame.animate([
-        { opacity: 0, transform: 'scale(.995)' },
-        { opacity: 1, transform: 'scale(1)' },
-      ], {
-        duration: 460,
-        delay: 220,
-        easing: 'cubic-bezier(.2, .7, .2, 1)',
-        fill: 'both',
-      }));
-      animations.push(continueButton.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 160,
-        easing: 'ease-out',
-        fill: 'forwards',
-      }));
-      unlockTimer = window.setTimeout(unlockApp, 720);
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      if (data.user) await openAccount(data.user.id, data.user.email ?? email);
     }
+  } catch (error) {
+    showMessage(error instanceof Error ? error.message : 'Could not authenticate. Please try again.', true);
+  } finally {
+    setBusy(false);
+  }
+});
 
-    void Promise.all(animations.map((animation) => animation.finished.catch(() => undefined))).finally(() => {
-      if (unlockTimer !== undefined) window.clearTimeout(unlockTimer);
-      animations.forEach((animation) => animation.cancel());
-      mark.remove();
-      title.remove();
-      lockup.remove();
-      brand.style.visibility = '';
-      splash.remove();
-      root.inert = false;
-      brand.focus({ preventScroll: true });
-    });
-  }, { once: true });
+const appDemoButton = document.querySelector<HTMLButtonElement>('#app-demo');
+const demoCancelButton = document.querySelector<HTMLButtonElement>('#demo-cancel');
+const demoContinueButton = document.querySelector<HTMLButtonElement>('#demo-continue');
+appDemoButton?.addEventListener('click', () => {
+  if (!demoDialog) return;
+  demoDialog.hidden = false;
+  demoCancelButton?.focus();
+});
+const closeDemoDialog = (): void => {
+  if (!demoDialog) return;
+  demoDialog.hidden = true;
+  appDemoButton?.focus();
+};
+demoCancelButton?.addEventListener('click', closeDemoDialog);
+demoDialog?.addEventListener('click', (event) => { if (event.target === demoDialog) closeDemoDialog(); });
+demoDialog?.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') { event.preventDefault(); closeDemoDialog(); return; }
+  if (event.key !== 'Tab') return;
+  event.preventDefault();
+  (document.activeElement === demoCancelButton ? demoContinueButton : demoCancelButton)?.focus();
+});
+demoContinueButton?.addEventListener('click', enterDemo);
+
+document.querySelector<HTMLButtonElement>('#forgot-password')?.addEventListener('click', async () => {
+  const email = (document.querySelector<HTMLInputElement>('#signin-email')?.value ?? '').trim();
+  if (!email) { showMessage('Enter your email address first so we know where to send the reset link.', true); return; }
+  if (!isSupabaseConfigured()) { showMessage('Authentication setup is incomplete.', true); return; }
+  setBusy(true);
+  try {
+    const { error } = await requireSupabase().auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (error) throw error;
+    showMessage('If an account exists for that address, a password reset link is on its way.');
+  } catch (error) { showMessage(error instanceof Error ? error.message : 'Could not send the reset link.', true); }
+  finally { setBusy(false); }
+});
+
+document.querySelector<HTMLButtonElement>('#create-account')?.addEventListener('click', () => setCreateAccountMode(!creatingAccount));
+if (new URLSearchParams(window.location.search).has('signup')) setCreateAccountMode(true);
+
+window.addEventListener('veltrio:signout-request', async (event) => {
+  const switchAccount = (event as CustomEvent<{ switchAccount?: boolean }>).detail?.switchAccount ?? false;
+  try {
+    await flushCloudSaves();
+    const { error } = await requireSupabase().auth.signOut();
+    if (error) throw error;
+    setStorageUser(null);
+    setDemoMode(false);
+    window.dispatchEvent(new Event('veltrio:app-teardown'));
+    appRoot.hidden = true;
+    appRoot.inert = true;
+    appRoot.replaceChildren();
+    if (signIn) signIn.hidden = false;
+    const emailInput = document.querySelector<HTMLInputElement>('#signin-email');
+    const passwordInput = document.querySelector<HTMLInputElement>('#signin-password');
+    if (switchAccount && emailInput) emailInput.value = '';
+    if (passwordInput) passwordInput.value = '';
+    showMessage(switchAccount ? 'Sign in with another account.' : 'You have signed out.');
+    emailInput?.focus();
+  } catch (error) {
+    window.dispatchEvent(new CustomEvent('veltrio:notice', {
+      detail: { title: 'Could not sign out', message: error instanceof Error ? error.message : 'Please try signing out again.' },
+    }));
+  }
+});
+
+if (isSupabaseConfigured()) {
+  requireSupabase().auth.getSession().then(({ data, error }) => {
+    if (error) { showMessage(error.message, true); return; }
+    if (data.session?.user) void openAccount(data.session.user.id, data.session.user.email);
+  });
 }
+
+appRoot.hidden = true;
+appRoot.inert = true;

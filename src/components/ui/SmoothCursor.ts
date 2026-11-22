@@ -1,12 +1,38 @@
-export function mountSmoothCursor(): void {
+export interface SmoothCursorController {
+  isEnabled(): boolean;
+  setEnabled(enabled: boolean): void;
+  toggle(): boolean;
+}
+
+export const smoothCursorSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 54" fill="none" focusable="false" aria-hidden="true"><g><path d="M42.6817 41.1495 27.5103 6.79925c-.7834-1.77368-3.3021-1.77367-4.1176 0L7.59814 41.1495c-.83981 1.8264.929 3.7407 2.81436 3.0459l13.9632-5.1458a2.32 2.32 0 0 1 1.5665 0l13.8699 5.1458c1.8728.6948 3.6763-1.2195 2.8696-3.0459Z" fill="var(--color-warm-white)"/><path d="m43.7146 40.6933-15.1715-34.35024c-1.1875-2.68878-4.9659-2.6479-6.1763-.01551L6.57226 40.6778c-1.25886 2.7374 1.40012 5.6202 4.23074 4.5771l13.9632-5.1459a1.29 1.29 0 0 1 .7832-.0008l13.8699 5.1458c2.8068 1.0413 5.5068-1.8193 4.2953-4.5607Z" stroke="#000000" stroke-width="2.25825"/></g></svg>';
+
+let mountedController: SmoothCursorController | null = null;
+const preferenceKey = 'veltrio-smooth-cursor-enabled';
+
+function readPreference(): boolean {
+  try { return window.localStorage.getItem(preferenceKey) === 'true'; }
+  catch { return false; }
+}
+
+export function mountSmoothCursor(toggleButton?: HTMLButtonElement | null): SmoothCursorController | null {
   const finePointer = window.matchMedia('(any-pointer: fine)');
-  if (!finePointer.matches || document.querySelector('.veltrio-smooth-cursor')) return;
+  if (!finePointer.matches) {
+    if (toggleButton) {
+      toggleButton.disabled = true;
+      toggleButton.setAttribute('aria-pressed', 'false');
+      toggleButton.setAttribute('aria-label', 'Smooth cursor unavailable on this device');
+      toggleButton.title = 'Smooth cursor unavailable on this device';
+    }
+    return null;
+  }
+  if (mountedController) return mountedController;
+  if (document.querySelector('.veltrio-smooth-cursor')) return null;
 
   const cursor = document.createElement('div');
   cursor.className = 'veltrio-smooth-cursor';
   cursor.setAttribute('aria-hidden', 'true');
-  cursor.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 54" fill="none" focusable="false" aria-hidden="true"><g><path d="M42.6817 41.1495 27.5103 6.79925c-.7834-1.77368-3.3021-1.77367-4.1176 0L7.59814 41.1495c-.83981 1.8264.929 3.7407 2.81436 3.0459l13.9632-5.1458a2.32 2.32 0 0 1 1.5665 0l13.8699 5.1458c1.8728.6948 3.6763-1.2195 2.8696-3.0459Z" fill="var(--color-warm-white)"/><path d="m43.7146 40.6933-15.1715-34.35024c-1.1875-2.68878-4.9659-2.6479-6.1763-.01551L6.57226 40.6778c-1.25886 2.7374 1.40012 5.6202 4.23074 4.5771l13.9632-5.1459a1.29 1.29 0 0 1 .7832-.0008l13.8699 5.1458c2.8068 1.0413 5.5068-1.8193 4.2953-4.5607Z" stroke="#000000" stroke-width="2.25825"/></g></svg>';
-  document.body.append(cursor);
+  cursor.innerHTML = smoothCursorSvg;
+  document.documentElement.append(cursor);
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const damping = 45;
@@ -50,6 +76,24 @@ export function mountSmoothCursor(): void {
     cursor.classList.remove('is-visible', 'is-interactive');
     stopFrame();
   };
+
+  let enabled = readPreference();
+  const updateToggle = (): void => {
+    if (!toggleButton) return;
+    const action = enabled ? 'off' : 'on';
+    toggleButton.setAttribute('aria-pressed', String(enabled));
+    toggleButton.setAttribute('aria-label', `Turn smooth cursor ${action}`);
+    toggleButton.title = `Smooth cursor ${enabled ? 'on' : 'off'}; click to turn ${action}`;
+  };
+  const setEnabled = (next: boolean): void => {
+    enabled = next;
+    try { window.localStorage.setItem(preferenceKey, String(enabled)); } catch { /* Keep the choice for this session when storage is unavailable. */ }
+    document.body.classList.toggle('has-smooth-cursor', enabled);
+    if (!enabled) hide();
+    updateToggle();
+  };
+  toggleButton?.addEventListener('click', () => setEnabled(!enabled));
+  setEnabled(enabled);
 
   const animate = (time: number): void => {
     if (!visible) return;
@@ -96,11 +140,7 @@ export function mountSmoothCursor(): void {
   };
 
   const onPointerMove = (event: PointerEvent): void => {
-    if (event.pointerType === 'touch') return;
-    const target = event.target;
-    const textEntry = target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]');
-    if (textEntry) return hide();
-
+    if (!enabled || event.pointerType === 'touch') return;
     targetX = event.clientX;
     targetY = event.clientY;
     const now = performance.now();
@@ -140,4 +180,13 @@ export function mountSmoothCursor(): void {
     if (event.relatedTarget === null) hide();
   });
   window.addEventListener('blur', hide);
+  mountedController = {
+    isEnabled: () => enabled,
+    setEnabled,
+    toggle: () => {
+      setEnabled(!enabled);
+      return enabled;
+    },
+  };
+  return mountedController;
 }

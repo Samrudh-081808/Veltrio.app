@@ -5,6 +5,7 @@ import { renderProgressRing } from '../ui/ProgressRing';
 import { panel } from '../ui/Panel';
 import { renderHabitIcon } from '../ui/HabitIcon';
 import { milestones } from './YearView';
+import { renderEmptyHabitsWelcome } from './EmptyHabitsWelcome';
 
 export function renderTodayView(habits: Habit[], logs: HabitLog, date: DateKey, userName = 'Lucia', weekStartsMonday = true, completionTimes: Record<string, Record<string, string>> = {}): string {
   const dueToday = dueHabits(habits, date);
@@ -69,7 +70,7 @@ export function renderTodayView(habits: Habit[], logs: HabitLog, date: DateKey, 
       <section class="today-main">
         <div class="today-heading">
           <div>
-            <span class="eyebrow">WEEK ${Math.ceil((dayOfYear(selectedDay) + weekOffset) / 7)} · HELLO ${escapeHtml(userName.toUpperCase())}</span>
+            <span class="eyebrow">WEEK ${Math.ceil((dayOfYear(selectedDay) + weekOffset) / 7)} · HELLO ${escapeHtml((userName.trim() || 'there').toLocaleUpperCase())}</span>
             <h1>${selectedDay.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
             <p>${dueToday.length - completed} ${(dueToday.length - completed) === 1 ? 'habit' : 'habits'} left${dueToday.length === completed ? ' — nothing left, enjoy the day.' : ''}</p>
           </div>
@@ -82,13 +83,13 @@ export function renderTodayView(habits: Habit[], logs: HabitLog, date: DateKey, 
             </div>
           </div>
         </div>
-        <div class="habit-grid">${cards}${newHabitTile}</div>
+        <div class="habit-grid ${habits.length ? '' : 'is-empty'}">${habits.length ? `${cards}${newHabitTile}` : renderEmptyHabitsWelcome()}</div>
       </section>
 
       <aside class="today-rail" aria-label="Daily progress">
         ${panel(`
           ${renderProgressRing(dueToday, logs, date)}
-          <div class="habit-legend">${dueToday.map((habit) => `<span class="legend-chip ${progressOn(habit, logs, date).complete ? '' : 'is-pending'}" style="--habit: ${habit.color}"><i></i>${habit.name}</span>`).join('')}</div>
+          <div class="habit-legend">${dueToday.length ? dueToday.map((habit) => `<span class="legend-chip ${progressOn(habit, logs, date).complete ? '' : 'is-pending'}" style="--habit: ${habit.color}"><i></i>${habit.name}</span>`).join('') : '<span class="legend-empty">Your daily progress will appear here.</span>'}</div>
         `, 'progress-panel')}
         ${panel(`<div class="streak-icon">🔥</div><div class="streak-copy"><div class="streak-headline"><strong class="rail-number number-ticker" data-number-key="perfect-streak" data-number-value="${perfectStreakCount(habits, logs, date)}">0</strong><span class="rail-copy">perfect days<br>in a row</span></div><small class="eyebrow">CURRENT RUN</small></div>`, 'streak-panel')}
         ${panel(`<div class="streak-icon" aria-hidden="true">✓</div><div class="streak-copy"><div class="streak-headline"><strong class="rail-number number-ticker" data-number-key="total-tasks" data-number-value="${totalTasks}">0</strong><span class="rail-copy">tasks<br>completed</span></div><small class="eyebrow">ALL TIME</small></div>`, 'tasks-panel')}

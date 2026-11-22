@@ -8,30 +8,58 @@
     <link rel="icon" type="image/svg+xml" href="/icons/veltrio-refined-mark.svg" />
     <title>Veltrio — Daily habits</title>
     <style>
-      body { margin: 0; min-height: 100vh; background: #111113; }
-      #startup-splash { position: fixed; z-index: 99998; inset: 0; display: grid; place-items: center; overflow: hidden; color: #f4f3f5; background: radial-gradient(ellipse 46% 38% at 0% 0%, #e8e1cf0c, transparent 74%), radial-gradient(ellipse at 55% 48%, #1c1c20 0%, #111113 72%); font-family: Arial, sans-serif; }
-      #startup-splash::before { content: ''; position: absolute; top: 48%; left: 50%; width: min(78vw, 820px); height: min(70vh, 640px); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(ellipse, #e8e1cf1b 0%, #a5f0d211 35%, transparent 72%); filter: blur(8px); pointer-events: none; }
-      #startup-splash .startup-splash-content { position: relative; z-index: 1; width: min(100%, 600px); padding: 24px; display: flex; flex-direction: column; align-items: center; }
-      #startup-splash .startup-brand-lockup { display: flex; align-items: center; gap: 17px; }
-      #startup-splash .startup-splash-mark { display: block; width: clamp(84px, 8vw, 112px); height: clamp(84px, 8vw, 112px); flex: 0 0 clamp(84px, 8vw, 112px); object-fit: contain; filter: drop-shadow(0 8px 24px #0006); }
-      #startup-splash .startup-splash-title { margin: 0; color: #f4f2ed; font: 800 clamp(38px, 4vw, 58px)/1 'Gabarito', 'Hanken Grotesk', sans-serif; letter-spacing: -.045em; }
-      #startup-splash .startup-splash-tagline { margin: 22px 0 0; color: #b9b6bf; font-size: 14px; letter-spacing: .025em; }
-      #startup-splash .startup-splash-continue { min-width: 260px; min-height: 54px; margin-top: 22px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid #ffffff50; border-radius: 999px; color: #18181a; background: linear-gradient(180deg, #fff, #eeedf0); box-shadow: inset 0 1px 0 #fff, 0 8px 24px #0004; font: 700 14px Arial, sans-serif; }
-      #startup-splash .startup-splash-continue span { font-size: 18px; line-height: 1; }
+      html, body { width: 100%; min-height: 100%; margin: 0; background: #111113; }
+      #app { min-height: 100vh; }
+      #signin-screen { visibility: hidden; }
     </style>
   </head>
   <body>
-    <section class="startup-splash" id="startup-splash" aria-labelledby="startup-title">
-      <div class="startup-splash-content">
-        <div class="startup-brand-lockup">
-          <img class="startup-splash-mark" src="/icons/veltrio-refined-mark.svg" alt="" />
-          <h1 class="startup-splash-title" id="startup-title">Veltrio</h1>
-        </div>
-        <p class="startup-splash-tagline">Small steps. Stronger days.</p>
-        <button class="startup-splash-continue" id="startup-continue" type="button" disabled>Continue to Veltrio <span aria-hidden="true">→</span></button>
+    <main class="signin-screen" id="signin-screen">
+      <div class="signin-atmosphere" aria-hidden="true">
+        <svg class="signin-svg-filters" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><filter id="signin-liquid-chrome" x="-14%" y="-14%" width="128%" height="128%"><feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="2" seed="13" result="liquid-noise"><animate attributeName="baseFrequency" values=".012 .018;.021 .009;.012 .018" dur="12s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="liquid-noise" scale="29" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+        <div class="signin-orb"><i></i></div>
+        <div class="signin-orbit signin-orbit--one"></div>
+        <div class="signin-orbit signin-orbit--two"></div>
+        <div class="signin-grain"></div>
       </div>
-    </section>
-    <div id="app"></div>
+      <a class="signin-brand" href="#signin" aria-label="Veltrio home">
+        <img src="/icons/veltrio-refined-mark.svg" alt="" width="34" height="34" />
+        <span>Veltrio</span>
+      </a>
+      <section class="signin-card" aria-labelledby="signin-title">
+        <button class="signin-emblem" id="signin-cursor-toggle" type="button" aria-label="Use the smooth cursor" aria-pressed="false" title="Switch to the smooth cursor"><img src="/icons/veltrio-refined-mark.svg" alt="" width="34" height="34" /></button>
+        <p class="signin-kicker">A LITTLE BETTER, EVERY DAY</p>
+        <h1 id="signin-title">Welcome back</h1>
+        <p class="signin-description">Sign in and pick up where your good habits left off.</p>
+        <form id="signin-form">
+          <label class="signin-label" for="signin-email">Email address</label>
+          <div class="signin-input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></svg><input id="signin-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required /></div>
+          <div class="signin-password-heading"><label class="signin-label" for="signin-password">Password</label><button class="signin-text-button" id="forgot-password" type="button">Forgot password?</button></div>
+          <div class="signin-input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><input id="signin-password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required /></div>
+          <button class="signin-submit" type="submit">Sign in <svg class="signin-action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <p class="signin-message" id="signin-message" role="status" aria-live="polite">Sign in to access your saved routines.</p>
+        </form>
+        <div class="signin-divider"><span></span><small>OR CONTINUE WITH</small><span></span></div>
+        <div class="signin-socials" aria-label="Other sign in options">
+          <span class="signin-social-option" tabindex="0" aria-label="Google sign-in is coming soon" data-veltrio-tooltip="Google sign-in is coming soon"><button type="button" disabled aria-hidden="true" tabindex="-1"><svg class="signin-provider-icon signin-google" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.9c-.58 2.96-2.25 5.48-4.73 7.18l7.65 5.93c4.47-4.13 7.16-10.2 7.16-17.58Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.87l-7.65-5.93c-2.13 1.43-4.86 2.27-8.25 2.27-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg></button></span>
+          <span class="signin-social-option" tabindex="0" aria-label="Apple sign-in is coming soon" data-veltrio-tooltip="Apple sign-in is coming soon"><button type="button" disabled aria-hidden="true" tabindex="-1"><svg class="signin-provider-icon signin-apple" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.26c.02 2.08 1.83 2.77 1.85 2.78-.02.05-.29 1.01-.95 2-.57.85-1.17 1.7-2.1 1.72-.91.02-1.2-.55-2.24-.55-1.03 0-1.35.53-2.2.57-.88.03-1.55-.92-2.12-1.77-1.16-1.69-2.04-4.78-.85-6.87.59-1.04 1.64-1.7 2.78-1.72.87-.02 1.7.59 2.24.59.53 0 1.53-.73 2.58-.62.44.02 1.68.18 2.48 1.35-.06.04-1.48.86-1.47 2.52ZM14.68 6.98c.47-.57.79-1.36.7-2.15-.68.03-1.5.45-1.98 1.02-.44.51-.82 1.31-.72 2.08.75.06 1.53-.38 2-.95Z"/></svg></button></span>
+          <span class="signin-social-option" tabindex="0" aria-label="Facebook sign-in is coming soon" data-veltrio-tooltip="Facebook sign-in is coming soon"><button type="button" disabled aria-hidden="true" tabindex="-1"><svg class="signin-provider-icon signin-facebook" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.413c0-3.025 1.792-4.696 4.533-4.696 1.313 0 2.686.236 2.686.236v2.97h-1.513c-1.49 0-1.956.93-1.956 1.885v2.264h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073Z"/></svg></button></span>
+          <span class="signin-social-option" tabindex="0" aria-label="X sign-in is coming soon" data-veltrio-tooltip="X sign-in is coming soon"><button type="button" disabled aria-hidden="true" tabindex="-1"><svg class="signin-provider-icon signin-x" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.81-7.6-6.65 7.6H.45l8.6-9.83L0 1.15h7.6l5.25 6.94 6.05-6.94Zm-1.29 19.55h2.04L6.48 3.18H4.29L17.61 20.7Z"/></svg></button></span>
+        </div>
+        <button type="button" class="signin-submit signin-demo-button" id="app-demo"><span class="signin-demo-icon" aria-hidden="true">✦</span>App Demo</button>
+        <p class="signin-footer"><span id="signin-footer-prompt">New to Veltrio?</span> <button id="create-account" type="button">Create an account</button></p>
+      </section>
+      <div class="demo-dialog-overlay" id="demo-dialog" role="dialog" aria-modal="true" aria-labelledby="demo-dialog-title" aria-describedby="demo-dialog-description" hidden>
+        <section class="demo-dialog">
+          <div class="demo-dialog-icon" aria-hidden="true">✦</div>
+          <p class="signin-kicker">VELTRIO APP DEMO</p>
+          <h2 id="demo-dialog-title">Explore without saving</h2>
+          <p id="demo-dialog-description">You’ll enter with sample habits. Any changes you make in the demo will not be saved to this device.</p>
+          <div class="demo-dialog-actions"><button type="button" class="demo-cancel" id="demo-cancel">Go back</button><button type="button" class="demo-continue" id="demo-continue">Continue to demo <svg class="signin-action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        </section>
+      </div>
+    </main>
+    <div id="app" hidden inert></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

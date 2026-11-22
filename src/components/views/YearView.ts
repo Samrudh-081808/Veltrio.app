@@ -67,7 +67,7 @@ export function renderYearView(habits: Habit[], logs: HabitLog, _date: DateKey, 
     const yearEnd = year === currentYear ? today : `${year}-12-31` as DateKey;
     return renderYearHeatmap(habits, logs, yearEnd, filterId, activeSelection.mode === 'year' ? revealDay : undefined, replayRunning && activeSelection.mode === 'year', index === 0, activeSelection.mode === 'year', selector, index === 0 ? summaryStrip : '');
   }).join('');
-  return `<div class="year-view-scroll ${years.length === 1 ? 'is-single-year' : ''}">${heatmaps}</div>`;
+  return `<div class="year-view-scroll ${years.length === 1 ? 'is-single-year' : ''} ${habits.length ? '' : 'has-first-habit-prompt'}">${habits.length ? '' : '<section class="view-empty-banner"><span class="view-empty-mark" aria-hidden="true">✳</span><div><span class="eyebrow">YOUR YEAR, TAKING SHAPE</span><h2>Your first check-in will light up this calendar.</h2><p>Add a habit to begin building your personal year in review.</p></div><button type="button" class="empty-state-cta" data-new-habit>Create a habit <span aria-hidden="true">↗</span></button></section>'}${heatmaps}</div>`;
 }
 
 function renderYearHeatmap(habits: Habit[], logs: HabitLog, date: DateKey, filterId: string | null, revealDay: number | undefined, replayRunning: boolean, showFilters: boolean, showReplay: boolean, selector: string, summaryStrip: string): string {

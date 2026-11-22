@@ -1,6 +1,7 @@
 import { addDays, completionRate, currentStreak, isScheduledOn, progressOn, scheduleLabel } from '../../features/habits/habit-calculations';
 import type { DateKey, Habit, HabitLog, HabitType, TimeOfDay, Weekday } from '../../features/habits/habit-types';
 import { habitIcons, habitIconLabel, normalizeHabitIcon, renderHabitIcon } from '../ui/HabitIcon';
+import { renderEmptyHabitsWelcome } from './EmptyHabitsWelcome';
 
 const week: Array<{ day: Weekday; label: string }> = [
   { day: 1, label: 'M' }, { day: 2, label: 'T' }, { day: 3, label: 'W' },
@@ -16,29 +17,6 @@ const palette = [
   { name: 'violet', value: 'var(--color-violet)' },
   { name: 'pink', value: 'var(--color-pink)' },
   { name: 'warm white', value: 'var(--color-warm-white)' },
-];
-
-const ideas = [
-  { name: 'Stretch', icon: 'sparkles', color: 'lime' }, { name: 'Walk 8,000 steps', icon: 'bike', color: 'blue' },
-  { name: 'No phone in bed', icon: 'smartphone', color: 'violet' }, { name: 'Strength training', icon: 'dumbbell', color: 'coral' },
-  { name: 'Eat a vegetable', icon: 'salad', color: 'mint' }, { name: 'Practise guitar', icon: 'music', color: 'yellow' },
-  { name: 'Read 20 pages', icon: 'book-open', color: 'warm-white' }, { name: 'Meditate', icon: 'brain', color: 'violet' },
-  { name: 'Drink water', icon: 'droplets', color: 'blue' }, { name: 'Journal', icon: 'pen-line', color: 'pink' },
-  { name: 'Sleep before 11', icon: 'bed', color: 'mint' }, { name: 'Take medication', icon: 'pill', color: 'coral' },
-  { name: 'Go outside', icon: 'mountain', color: 'yellow' }, { name: 'Learn a language', icon: 'languages', color: 'mint' },
-  { name: 'Morning sunlight', icon: 'sunrise', color: 'yellow' }, { name: 'Take a short walk', icon: 'bike', color: 'blue' },
-  { name: 'Mobility routine', icon: 'activity', color: 'lime' }, { name: 'Practice an instrument', icon: 'music', color: 'violet' },
-  { name: 'Plan tomorrow', icon: 'book-open', color: 'pink' }, { name: 'Write a gratitude note', icon: 'heart', color: 'coral' },
-  { name: 'Take daily vitamins', icon: 'pill', color: 'yellow' }, { name: 'Make your bed', icon: 'bed', color: 'mint' },
-];
-
-const overlayIdeas = [
-  { name: 'Stretch', icon: 'sparkles', color: 'lime' }, { name: 'Walk 8,000 steps', icon: 'bike', color: 'blue' },
-  { name: 'No phone in bed', icon: 'smartphone', color: 'violet' }, { name: 'Strength training', icon: 'dumbbell', color: 'coral' },
-  { name: 'Practise guitar', icon: 'music', color: 'yellow' }, { name: 'Sleep before 11', icon: 'bed', color: 'mint' },
-  { name: 'Take medication', icon: 'pill', color: 'coral' }, { name: 'Go outside', icon: 'mountain', color: 'yellow' },
-  { name: 'Morning sunlight', icon: 'sunrise', color: 'yellow' }, { name: 'Mobility routine', icon: 'activity', color: 'lime' },
-  { name: 'Plan tomorrow', icon: 'book-open', color: 'pink' }, { name: 'Make your bed', icon: 'bed', color: 'mint' },
 ];
 
 export type HabitDraft = Omit<Habit, 'id' | 'createdOn'> & { id?: string; createdOn?: DateKey };
@@ -107,12 +85,10 @@ export function renderHabitsView(
   const selectedPaused = selected?.pausePeriods?.some((period) => date >= period.start && (!period.end || date <= period.end)) ?? false;
   const selectedIcon = normalizeHabitIcon(editor.icon);
   const previewSchedule = scheduleLabel(editor.scheduleDays);
-  const availableIdeas = (editorOnly ? overlayIdeas : ideas).filter((idea) => !habits.some((habit) => habit.id !== editor.id && normalizeName(habit.name) === normalizeName(idea.name)));
-  const ideaMarkup = availableIdeas.map((idea) => `<button type="button" class="idea-chip" style="--idea-color:var(--color-${idea.color})" data-idea="${escapeAttribute(idea.name)}">${renderHabitIcon(idea.icon)}<span>${idea.name}</span></button>`).join('') || '<span class="eyebrow">You have tried every idea.</span>';
   const editorPanel = `
       <aside class="panel habit-editor-panel${editorOnly ? ' habit-editor-panel--modal' : ''}">
         <div class="editor-heading"><h2>${creating ? 'New habit' : 'Edit habit'}</h2>${editorOnly ? '<button class="editor-close" type="button" data-habit-modal-close aria-label="Close new habit editor"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>' : ''}</div>
-        <form class="habit-editor" data-habit-form>
+        <form class="habit-editor" autocomplete="off" data-habit-form>
           <input type="hidden" name="id" value="${editor.id ?? ''}" />
           <div class="editor-main-row">
             <div class="editor-preview-column">
@@ -124,7 +100,7 @@ export function renderHabitsView(
               </div>
             </div>
             <div class="editor-fields">
-              <input class="name-input" name="name" type="text" placeholder="Name it" value="${escapeAttribute(editor.name)}" maxlength="36" required data-habit-name />
+              <input class="name-input" name="name" type="text" placeholder="Name it" value="${escapeAttribute(editor.name)}" maxlength="36" autocomplete="off" required data-habit-name />
               <small class="name-error" data-name-error hidden>A habit with that name already exists.</small>
               <div class="segmented-control type-control">
                 ${(['check', 'count', 'minutes'] as HabitType[]).map((type) => `<button type="button" class="${editor.type === type ? 'is-active' : ''}" data-editor-type="${type}">${type === 'check' ? 'Yes or no' : type === 'count' ? 'Count' : 'Time'}</button>`).join('')}
@@ -138,12 +114,9 @@ export function renderHabitsView(
               <div class="time-grid">
                 ${(['Morning', 'Afternoon', 'Evening', 'Any time'] as TimeOfDay[]).map((time) => `<button type="button" class="${editor.timeOfDay === time ? 'is-active' : ''}" data-editor-time="${time}">${time}</button>`).join('')}
               </div>
-              ${creating && editorOnly ? `<section class="editor-section editor-ideas-section"><span class="editor-label">IDEAS</span><div class="idea-chips">${ideaMarkup}</div></section>` : ''}
-              ${!editorOnly ? `<section class="edit-summary"><div class="edit-summary-overview"><span class="edit-summary-icon" style="--habit:${editor.color}">${renderHabitIcon(editor.icon)}</span><span class="edit-summary-copy"><strong>${editor.scheduleDays.length} ${editor.scheduleDays.length === 1 ? 'day' : 'days'} per week</strong><small>${editor.timeOfDay}${editor.type === 'check' ? ' · once per day' : ` · ${editor.target} ${escapeHtml(editor.unit ?? (editor.type === 'count' ? 'times' : 'min'))} per day`}</small></span></div><div class="edit-summary-days" aria-label="Scheduled ${editor.scheduleDays.length} days per week">${week.map(({ day, label }) => `<i class="${editor.scheduleDays.includes(day) ? 'is-active' : ''}" style="--habit:${editor.color}" title="${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][day]}">${label}</i>`).join('')}</div></section>` : ''}
+              ${!editorOnly || creating ? `<section class="edit-summary"><div class="edit-summary-overview"><span class="edit-summary-icon" style="--habit:${editor.color}">${renderHabitIcon(editor.icon)}</span><span class="edit-summary-copy"><strong>${editor.scheduleDays.length} ${editor.scheduleDays.length === 1 ? 'day' : 'days'} per week</strong><small>${editor.timeOfDay}${editor.type === 'check' ? ' · once per day' : ` · ${editor.target} ${escapeHtml(editor.unit ?? (editor.type === 'count' ? 'times' : 'min'))} per day`}</small></span></div><div class="edit-summary-days" aria-label="Scheduled ${editor.scheduleDays.length} days per week">${week.map(({ day, label }) => `<i class="${editor.scheduleDays.includes(day) ? 'is-active' : ''}" style="--habit:${editor.color}" title="${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][day]}">${label}</i>`).join('')}</div></section>` : ''}
             </div>
           </div>
-
-          ${creating && !editorOnly ? `<section class="editor-section editor-ideas-section"><span class="editor-label">IDEAS</span><div class="idea-chips">${ideaMarkup}</div></section>` : ''}
 
           <section class="editor-section"><span class="editor-label">ICON · ${habitIconLabel(selectedIcon).toUpperCase()}</span><div class="icon-picker">${habitIcons.map(([icon, label]) => `<button type="button" class="${selectedIcon === icon ? 'is-active' : ''}" data-editor-icon="${icon}" aria-label="Choose ${label}" title="${label}">${renderHabitIcon(icon)}</button>`).join('')}</div></section>
           <section class="editor-section"><span class="editor-label">COLOUR · ${selectedColor.toUpperCase()}</span><div class="color-picker">${palette.map((color) => `<button type="button" class="color-swatch ${editor.colorName === color.name ? 'is-active' : ''}" style="--swatch:${color.value}" data-editor-color="${color.name}" aria-label="${color.name} color" title="${color.name}"></button>`).join('')}</div></section>
@@ -168,8 +141,7 @@ export function renderHabitsView(
           <div class="habits-title"><h1>Habits</h1><span class="habits-subtitle">${filterBy === 'active' ? `<strong>${activeDue} due today</strong> · ${activeDone} done` : filterBy === 'paused' ? 'Paused habits' : 'Archived habits'}</span></div>
           <div class="habits-header-controls"><div class="habit-filter-segment" role="group" aria-label="Filter habits">${([['active', 'Active', activeCount], ['paused', 'Paused', pausedCount], ['archived', 'Archived', archivedCount]] as const).map(([value, label, count]) => `<button type="button" class="${filterBy === value ? 'is-active' : ''}" data-habit-filter="${value}" aria-pressed="${filterBy === value}">${label}<span>${count}</span></button>`).join('')}</div>${habits.length > 8 || forceSearch ? `<label class="habit-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.7"/><path d="m13 13 4 4"/></svg><input type="search" data-habit-search aria-label="Search habits" placeholder="Search" value="${escapeAttribute(searchTerm)}" /><kbd>Ctrl K</kbd></label>` : ''}<button class="soft-button habit-new-button" type="button" data-new-habit>＋ <span>New habit</span></button></div>
         </div>
-        <div class="habit-table-head"><button type="button" class="${sortBy === 'name' ? 'is-sorted' : ''}" data-habit-sort="name" aria-label="Sort by name">HABIT${sortBy === 'name' ? '<i aria-hidden="true">↑</i>' : ''}</button><span>DAYS</span><span>LAST 30 DAYS</span><button type="button" class="${sortBy === 'rate' ? 'is-sorted' : ''}" data-habit-sort="rate" aria-label="Sort by rate">RATE${sortBy === 'rate' ? '<i aria-hidden="true">↓</i>' : ''}</button><button type="button" class="${sortBy === 'streak' ? 'is-sorted' : ''}" data-habit-sort="streak" aria-label="Sort by streak">STREAK${sortBy === 'streak' ? '<i aria-hidden="true">↓</i>' : ''}</button></div>
-        <div class="habit-list" data-habit-list>${rows || '<p class="empty-habits">No habits in this view.</p>'}<p class="empty-habits" data-search-empty hidden>No habits match your search.</p></div>
+      ${habits.length ? `<div class="habit-table-head"><button type="button" class="${sortBy === 'name' ? 'is-sorted' : ''}" data-habit-sort="name" aria-label="Sort by name">HABIT${sortBy === 'name' ? '<i aria-hidden="true">↑</i>' : ''}</button><span>DAYS</span><span>LAST 30 DAYS</span><button type="button" class="${sortBy === 'rate' ? 'is-sorted' : ''}" data-habit-sort="rate" aria-label="Sort by rate">RATE${sortBy === 'rate' ? '<i aria-hidden="true">↓</i>' : ''}</button><button type="button" class="${sortBy === 'streak' ? 'is-sorted' : ''}" data-habit-sort="streak" aria-label="Sort by streak">STREAK${sortBy === 'streak' ? '<i aria-hidden="true">↓</i>' : ''}</button></div><div class="habit-list" data-habit-list>${rows || '<p class="empty-habits">No habits in this view.</p>'}<p class="empty-habits" data-search-empty hidden>No habits match your search.</p></div>` : `<div class="habits-empty-state">${renderEmptyHabitsWelcome('manager')}</div>`}
       </section>
 
       ${editorPanel}

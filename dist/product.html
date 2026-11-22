@@ -9,15 +9,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Gabarito:wght@400;500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="/assets/product-CpYqNiFO.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/SmoothCursor-BBaT43i_.js">
-    <link rel="stylesheet" crossorigin href="/assets/product-B7_5u3Zl.css">
+    <script type="module" crossorigin src="/assets/product-PirTBH2i.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/SmoothCursor-BvFmgEEN.js">
+    <link rel="stylesheet" crossorigin href="/assets/product-CNJK-cCz.css">
   </head>
   <body>
     <header class="site-header">
       <nav class="site-nav" aria-label="Main navigation">
         <span class="nav-links nav-links--left"><a class="is-current" href="#home">Home</a><a href="#features">Features</a></span>
-        <span class="nav-face-slot" aria-hidden="true"><span class="nav-face"><span class="nav-face-eyes"><i></i><i></i></span></span></span>
+        <span class="nav-face-slot"><button class="nav-face" id="smooth-cursor-toggle" type="button" aria-pressed="false" aria-label="Turn smooth cursor on" title="Smooth cursor off; click to turn on"><span class="nav-face-eyes" aria-hidden="true"><i></i><i></i></span></button></span>
         <span class="nav-links nav-links--right"><a href="#inside">Welcome Inside</a><a href="#about">About</a></span>
       </nav>
     </header>
@@ -37,7 +37,7 @@
             <p class="hero-description">Build routines that feel like yours. Keep your habits clear, notice your progress, and find your rhythm one day at a time.</p>
             <div class="hero-actions">
               <a class="action-primary" href="#inside">Explore Veltrio <span aria-hidden="true">→</span></a>
-              <button class="action-secondary" type="button">Sign up</button>
+              <a class="action-secondary" href="./index.html?signup">Sign up</a>
             </div>
             <p class="wave-hint"><span aria-hidden="true">✳</span> Move your cursor to gather the teal field · click to burst</p>
           </div>
@@ -85,7 +85,7 @@
       </section>
 
       <section class="inside-section page-section" id="inside">
-        <div class="inside-copy reveal"><p class="section-label">A GOOD PLACE TO BEGIN</p><h2>Welcome<br /><span>inside Veltrio.</span></h2><p>Set up a habit in seconds, make it yours, and start with the next small step.</p><a class="action-primary" href="./index.html">Continue to Veltrio <span aria-hidden="true">→</span></a><div class="inside-hbn">HBN <i>·</i> HABITS, BUILT NATURALLY</div></div>
+        <div class="inside-copy reveal"><p class="section-label">A GOOD PLACE TO BEGIN</p><h2>Welcome<br /><span>inside Veltrio.</span></h2><p>Set up a habit in seconds, make it yours, and start with the next small step.</p><a class="action-primary" href="./index.html" target="_blank" rel="noopener">Continue to Veltrio <span aria-hidden="true">→</span></a><div class="inside-hbn">HBN <i>·</i> HABITS, BUILT NATURALLY</div></div>
         <div class="inside-visual reveal"><div class="image-frame image-frame--modal"><img src="/assets/new-habit-BpUXPZWe.png" alt="Veltrio Add habit screen with habit preview, settings, ideas, and color choices" loading="lazy" /></div><div class="inside-sticker">Make it<br /><b>yours.</b></div></div>
       </section>
 
@@ -231,6 +231,50 @@
         window.addEventListener('resize', resizeField, { passive: true });
         resizeField();
         document.addEventListener('visibilitychange', () => { visible = !document.hidden; wakeField(); });
+      }
+
+      const magnifiableImages = [...document.querySelectorAll('.showcase-window > img, .image-frame img')];
+      for (const image of magnifiableImages) {
+        const surface = image.parentElement;
+        if (!surface) continue;
+        const lens = document.createElement('span');
+        const zoomImage = document.createElement('img');
+        lens.className = 'image-magnifier';
+        lens.setAttribute('aria-hidden', 'true');
+        zoomImage.alt = '';
+        lens.append(zoomImage);
+        surface.append(lens);
+        let touchActive = false;
+        const moveLens = event => {
+          if (event.pointerType === 'touch' && !touchActive) return;
+          const imageRect = image.getBoundingClientRect();
+          const surfaceRect = surface.getBoundingClientRect();
+          const lensSize = lens.getBoundingClientRect().width || 148;
+          const zoom = 1.8;
+          const x = Math.max(0, Math.min(imageRect.width, event.clientX - imageRect.left));
+          const y = Math.max(0, Math.min(imageRect.height, event.clientY - imageRect.top));
+          const style = getComputedStyle(image);
+          zoomImage.src = image.currentSrc || image.src;
+          zoomImage.style.width = `${imageRect.width * zoom}px`;
+          zoomImage.style.height = `${imageRect.height * zoom}px`;
+          zoomImage.style.objectFit = style.objectFit;
+          zoomImage.style.objectPosition = style.objectPosition;
+          zoomImage.style.left = `${lensSize / 2 - x * zoom}px`;
+          zoomImage.style.top = `${lensSize / 2 - y * zoom}px`;
+          lens.style.left = `${imageRect.left - surfaceRect.left + x - lensSize / 2}px`;
+          lens.style.top = `${imageRect.top - surfaceRect.top + y - lensSize / 2}px`;
+          lens.classList.add('is-active');
+        };
+        surface.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') moveLens(event); });
+        surface.addEventListener('pointermove', moveLens, { passive: true });
+        surface.addEventListener('pointerleave', () => { touchActive = false; lens.classList.remove('is-active'); });
+        surface.addEventListener('pointerdown', event => {
+          if (event.pointerType === 'touch') { touchActive = true; moveLens(event); }
+        }, { passive: true });
+        surface.addEventListener('pointerup', event => {
+          if (event.pointerType === 'touch') { touchActive = false; lens.classList.remove('is-active'); }
+        }, { passive: true });
+        surface.addEventListener('pointercancel', () => { touchActive = false; lens.classList.remove('is-active'); });
       }
 
       const navLinks = [...document.querySelectorAll('.site-nav a[href^="#"]')];

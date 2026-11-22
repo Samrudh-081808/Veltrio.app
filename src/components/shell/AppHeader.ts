@@ -1,6 +1,24 @@
 import type { AppView } from '../../app/app';
 
-export function renderHeader(activeView: AppView): string {
+const profileIcons = {
+  upload: '<path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 13.5v4A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-4"/>',
+  remove: '<path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  switch: '<path d="M4 7h13l-3.5-3.5M20 17H7l3.5 3.5"/><path d="M17 7l-3.5 3.5M7 17l3.5-3.5"/>',
+  signout: '<path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10"/><path d="M13 8l4 4-4 4m4-4H8"/>',
+} as const;
+
+function profileIcon(name: keyof typeof profileIcons): string {
+  return `<svg class="profile-menu-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${profileIcons[name]}</svg>`;
+}
+
+export function renderHeader(
+  activeView: AppView,
+  profileName = 'Veltrio user',
+  avatarUrl?: string,
+  accountEmail?: string,
+  accountUserId?: string,
+  profileOpen = false,
+): string {
   const tabs: Array<{ id: AppView; label: string; icon: string }> = [
     { id: 'today', label: 'Today', icon: '<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14h3"/>' },
     { id: 'habits', label: 'Habits', icon: '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>' },
@@ -31,10 +49,27 @@ export function renderHeader(activeView: AppView): string {
 
       <div class="header-right">
         <div class="header-actions">
-          <button class="icon-button" type="button" aria-label="Settings" title="Settings" data-settings-toggle><img class="icon-image" src="/icons/settings.svg" alt="" /></button>
-          <button class="avatar-button" type="button" aria-label="Profile">L</button>
+          <button class="icon-button" type="button" aria-label="Settings" data-veltrio-tooltip="Settings" data-settings-toggle><img class="icon-image" src="/icons/settings.svg" alt="" /></button>
+          <div class="profile-menu-wrap">
+            <button class="avatar-button${avatarUrl ? ' has-photo' : ''}" type="button" aria-label="Open account menu" aria-haspopup="true" aria-expanded="${profileOpen}" data-veltrio-tooltip="Open your account menu" data-profile-toggle>${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="" />` : escapeHtml(profileName.trim().charAt(0).toUpperCase() || 'V')}</button>
+            <section class="profile-menu" aria-label="Account menu" ${profileOpen ? '' : 'hidden'}>
+              <button class="profile-menu-close" type="button" aria-label="Close account menu" data-veltrio-tooltip="Close account menu" data-profile-close>×</button>
+              <div class="profile-menu-identity">
+                <span class="profile-menu-avatar${avatarUrl ? ' has-photo' : ''}">${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="" />` : escapeHtml(profileName.trim().charAt(0).toUpperCase() || 'V')}</span>
+                <span><strong>${escapeHtml(profileName || 'Veltrio user')}</strong><small>${escapeHtml(accountEmail || (accountUserId ? '' : 'Saved on this device'))}</small></span>
+              </div>
+              <label class="profile-name-field" data-veltrio-tooltip="This name appears in your greeting and profile.">Display name<input type="text" value="${escapeHtml(profileName)}" maxlength="32" autocomplete="name" data-profile-name /></label>
+              ${accountUserId ? `<label class="profile-menu-action profile-photo-action" data-veltrio-tooltip="Upload a JPG, PNG, or WebP photo up to 2 MB."><span class="profile-menu-action-icon">${profileIcon('upload')}</span><span>Upload profile photo</span><input type="file" accept="image/png,image/jpeg,image/webp" data-profile-photo /></label>${avatarUrl ? `<button class="profile-menu-action profile-menu-remove-photo" type="button" data-veltrio-tooltip="Remove your uploaded profile photo." data-remove-profile-photo><span class="profile-menu-action-icon">${profileIcon('remove')}</span><span>Remove profile photo</span></button>` : `<span class="profile-menu-tooltip-wrap" tabindex="0" aria-label="Add a profile photo before removing one" data-veltrio-tooltip="Add a profile photo before removing one."><button class="profile-menu-action profile-menu-remove-photo" type="button" disabled><span class="profile-menu-action-icon">${profileIcon('remove')}</span><span>Remove profile photo</span></button></span>`}` : ''}
+              <div class="profile-menu-divider"></div>
+              ${accountUserId ? `<button class="profile-menu-action" type="button" data-veltrio-tooltip="Sign in with a different account." data-switch-account><span class="profile-menu-action-icon">${profileIcon('switch')}</span><span>Switch account</span></button><button class="profile-menu-action profile-menu-signout" type="button" data-veltrio-tooltip="Sign out of this account." data-sign-out><span class="profile-menu-action-icon">${profileIcon('signout')}</span><span>Sign out</span></button>` : '<p class="profile-menu-note">Your routines stay on this device.</p>'}
+            </section>
+          </div>
         </div>
       </div>
     </header>
   `;
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ?? character);
 }

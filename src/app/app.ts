@@ -16,17 +16,18 @@ import { mountTooltipLayer } from '../components/ui/Tooltip';
 import { mountSmoothCursor } from '../components/ui/SmoothCursor';
 import { mountNumberTickers } from '../components/ui/NumberTicker';
 import { defaultPreferences, downloadBackup, loadAppData, parseAppData, saveAppData } from '../features/habits/habit-storage';
-import type { AppPreferences } from '../features/habits/habit-storage';
+import type { AppPreferences, HabitAppData } from '../features/habits/habit-storage';
+import { removeAccountAvatar, uploadAccountAvatar } from '../supabase/client';
 import type { Habit, HabitType, TimeOfDay, Weekday } from '../features/habits/habit-types';
 
 export type AppView = 'today' | 'habits' | 'year' | 'insights' | 'milestones';
 
-export function renderApp(root: HTMLElement): void {
+export function renderApp(root: HTMLElement, accountData?: HabitAppData, accountEmail?: string, accountUserId?: string): void {
   const hideTooltip = mountTooltipLayer(root);
-  mountSmoothCursor();
+  const smoothCursor = mountSmoothCursor();
   let activeView: AppView = 'today';
   let selectedDate: DateKey = TODAY;
-  const savedData = loadAppData(sampleHabits, sampleLogs);
+  const savedData = accountData ?? loadAppData(sampleHabits, sampleLogs);
   let habits: Habit[] = savedData.habits.map(migrateHabitSettingsHistory);
   let logs: HabitLog = savedData.logs;
   let completionTimes = savedData.completionTimes ?? {};
@@ -40,7 +41,7 @@ export function renderApp(root: HTMLElement): void {
   let weekStartOpen = false;
   let habitModalOpen = false;
   let habitModalOpeningAnimation = false;
-  let creatingHabit = false;
+  let creatingHabit = habits.length === 0;
   let selectedHabitId: string | null = habits[0]?.id ?? null;
   let habitDraft: HabitDraft = habits[0] ? { ...habits[0], scheduleDays: [...habits[0].scheduleDays] } : createHabitDraft(TODAY);
   let draggedHabitId: string | null = null;
@@ -56,6 +57,8 @@ export function renderApp(root: HTMLElement): void {
   let habitFilter: 'active' | 'paused' | 'archived' = 'active';
   let habitSearch = '';
   let habitSearchOpen = false;
+  let profileMenuOpen = false;
+  let pendingConfirmation: { title: string; message: string; confirmLabel: string; notice: boolean; resolve: (confirmed: boolean) => void } | null = null;
 
   const draw = (): void => {
     hideTooltip();
@@ -76,7 +79,7 @@ export function renderApp(root: HTMLElement): void {
     saveAppData({ version: 1, habits, logs, preferences, completionTimes });
     root.innerHTML = `
       <div class="app-frame">
-        ${renderHeader(activeView)}
+        ${renderHeader(activeView, preferences.name, preferences.avatarUrl, accountEmail, accountUserId, profileMenuOpen)}
         <main class="app-main">
           <section class="view-stage" aria-live="polite">
             ${activeView === 'today'
@@ -92,7 +95,8 @@ export function renderApp(root: HTMLElement): void {
         </main>
         ${habitModalOpen ? renderHabitsView(habits, logs, selectedDate, null, habitDraft, true, true, habitModalOpeningAnimation) : ''}
         ${toastMessage ? `<div class="toast ${undoAction?.perfect ? 'toast--perfect' : ''}" role="status"><span class="toast-check">✓</span><span>${toastMessage}</span>${undoAction ? '<button type="button" class="toast-undo" data-undo aria-label="Undo last habit completion">Undo</button>' : ''}<button type="button" class="toast-close" aria-label="Dismiss notification">×</button></div>` : ''}
-        ${settingsOpen ? renderSettingsPanel(preferences, weekStartOpen) : ''}
+        ${settingsOpen ? renderSettingsPanel(preferences, weekStartOpen, Boolean(accountUserId), Boolean(smoothCursor?.isEnabled()), Boolean(smoothCursor)) : ''}
+        ${pendingConfirmation ? `<div class="veltrio-dialog-backdrop" data-confirm-backdrop><section class="veltrio-confirm-dialog" role="${pendingConfirmation.notice ? 'dialog' : 'alertdialog'}" aria-modal="true" aria-labelledby="veltrio-confirm-title" aria-describedby="veltrio-confirm-message"><span class="eyebrow">VELTRIO</span><h2 id="veltrio-confirm-title">${escapeHtml(pendingConfirmation.title)}</h2><p id="veltrio-confirm-message">${escapeHtml(pendingConfirmation.message)}</p><div class="veltrio-confirm-actions">${pendingConfirmation.notice ? '' : '<button class="soft-button" type="button" data-confirm-cancel>Cancel</button>'}<button class="${pendingConfirmation.notice ? 'empty-state-cta' : 'confirm-danger-button'}" type="button" data-confirm-accept>${escapeHtml(pendingConfirmation.confirmLabel)}</button></div></section></div>` : ''}
       </div>
     `;
     mountNumberTickers(root);
@@ -161,13 +165,88 @@ export function renderApp(root: HTMLElement): void {
       });
     });
 
-    root.querySelector<HTMLButtonElement>('[data-settings-toggle]')?.addEventListener('click', () => { settingsOpen = !settingsOpen; weekStartOpen = false; draw(); });
+    root.querySelector<HTMLButtonElement>('[data-settings-toggle]')?.addEventListener('click', () => { settingsOpen = !settingsOpen; profileMenuOpen = false; weekStartOpen = false; draw(); });
+    root.querySelector<HTMLButtonElement>('[data-smooth-cursor-toggle]')?.addEventListener('click', () => {
+      if (!smoothCursor) return;
+      smoothCursor.setEnabled(!smoothCursor.isEnabled());
+      draw();
+    });
     root.querySelector<HTMLButtonElement>('[data-settings-close]')?.addEventListener('click', () => { settingsOpen = false; weekStartOpen = false; draw(); });
-    root.querySelector<HTMLInputElement>('[data-preference-name]')?.addEventListener('input', (event) => {
-      preferences.name = (event.currentTarget as HTMLInputElement).value;
+    root.querySelector<HTMLButtonElement>('[data-profile-toggle]')?.addEventListener('click', () => {
+      profileMenuOpen = !profileMenuOpen;
+      settingsOpen = false;
+      draw();
+    });
+    root.querySelector<HTMLButtonElement>('[data-profile-close]')?.addEventListener('click', () => {
+      profileMenuOpen = false;
+      draw();
+      root.querySelector<HTMLButtonElement>('[data-profile-toggle]')?.focus();
+    });
+    root.querySelector<HTMLInputElement>('[data-profile-name]')?.addEventListener('change', (event) => {
+      const input = event.currentTarget as HTMLInputElement;
+      preferences.name = input.value.trim().slice(0, 32) || preferences.name;
+      input.value = preferences.name;
       saveAppData({ version: 1, habits, logs, preferences, completionTimes });
+      const initial = preferences.name.trim().charAt(0).toUpperCase() || 'V';
+      const profileButton = root.querySelector<HTMLButtonElement>('[data-profile-toggle]');
+      const profileSummary = root.querySelector<HTMLElement>('.profile-menu-identity strong');
+      const visibleInitial = root.querySelector<HTMLElement>('.profile-menu-avatar');
+      if (profileButton && !preferences.avatarUrl) profileButton.textContent = initial;
+      if (visibleInitial && !preferences.avatarUrl) visibleInitial.textContent = initial;
+      if (profileSummary) profileSummary.textContent = preferences.name;
       const greeting = root.querySelector<HTMLElement>('.today-heading .eyebrow');
-      if (greeting) greeting.textContent = `${greeting.textContent?.split('·')[0].trim()} · HELLO ${preferences.name.toUpperCase()}`;
+      if (greeting) greeting.textContent = `${greeting.textContent?.split('·')[0].trim()} · HELLO ${preferences.name.toLocaleUpperCase()}`;
+    });
+    root.querySelector<HTMLInputElement>('[data-profile-photo]')?.addEventListener('change', async (event) => {
+      const input = event.currentTarget as HTMLInputElement;
+      const file = input.files?.[0];
+      if (!file || !accountUserId) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+        toastMessage = 'Choose a JPG, PNG, or WebP photo under 2 MB.';
+        input.value = '';
+        draw();
+        return;
+      }
+      toastMessage = 'Uploading your profile photo…';
+      draw();
+      try {
+        preferences.avatarUrl = await uploadAccountAvatar(accountUserId, file);
+        toastMessage = 'Profile photo updated';
+        saveAppData({ version: 1, habits, logs, preferences, completionTimes });
+      } catch (error) {
+        toastMessage = error instanceof Error ? error.message : 'Could not upload that photo.';
+      }
+      profileMenuOpen = true;
+      draw();
+    });
+    root.querySelector<HTMLButtonElement>('[data-remove-profile-photo]')?.addEventListener('click', async () => {
+      if (!accountUserId || !preferences.avatarUrl) return;
+      try {
+        await removeAccountAvatar(accountUserId);
+        delete preferences.avatarUrl;
+        saveAppData({ version: 1, habits, logs, preferences, completionTimes });
+        toastMessage = 'Profile photo removed';
+      } catch (error) {
+        toastMessage = error instanceof Error ? error.message : 'Could not remove that photo.';
+      }
+      profileMenuOpen = true;
+      draw();
+    });
+    root.querySelector<HTMLButtonElement>('[data-sign-out]')?.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('veltrio:signout-request', { detail: { switchAccount: false } }));
+    });
+    root.querySelector<HTMLButtonElement>('[data-switch-account]')?.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('veltrio:signout-request', { detail: { switchAccount: true } }));
+    });
+    root.querySelector<HTMLButtonElement>('[data-confirm-cancel]')?.addEventListener('click', () => settleConfirmation(false));
+    root.querySelector<HTMLButtonElement>('[data-confirm-accept]')?.addEventListener('click', () => settleConfirmation(true));
+    root.querySelector<HTMLElement>('[data-confirm-backdrop]')?.addEventListener('click', (event) => {
+      if (event.target === event.currentTarget && pendingConfirmation) settleConfirmation(false);
+    });
+    root.querySelector<HTMLElement>('[data-confirm-backdrop]')?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      if (pendingConfirmation && !pendingConfirmation.notice) settleConfirmation(false);
     });
     root.querySelector<HTMLButtonElement>('[data-week-start-toggle]')?.addEventListener('click', () => {
       const opening = !weekStartOpen;
@@ -224,8 +303,10 @@ export function renderApp(root: HTMLElement): void {
       toastMessage = 'Sample year loaded';
       draw();
     });
-    root.querySelector<HTMLButtonElement>('[data-reset-data]')?.addEventListener('click', () => {
-      if (!window.confirm('Start fresh? This clears all habits and check-ins saved in this browser.')) return;
+    root.querySelector<HTMLButtonElement>('[data-reset-data]')?.addEventListener('click', async (event) => {
+      event.stopPropagation();
+      const storageLocation = accountEmail ? 'your Veltrio account' : 'this browser';
+      if (!await requestConfirmation('Start fresh?', `This clears all habits and check-ins saved in ${storageLocation}.`, 'Start fresh')) return;
       habits = [];
       logs = {};
       completionTimes = {};
@@ -535,6 +616,36 @@ export function renderApp(root: HTMLElement): void {
       });
     });
 
+    root.querySelectorAll<HTMLButtonElement>('[data-empty-idea]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const name = button.dataset.emptyIdea ?? '';
+        const starter = name === 'Drink a glass of water'
+          ? { icon: 'droplets', colorName: 'blue', type: 'check' as const, target: 1, unit: undefined }
+          : name === 'Stretch for five minutes'
+            ? { icon: 'sparkles', colorName: 'lime', type: 'minutes' as const, target: 5, unit: 'min' }
+            : { icon: 'book-open', colorName: 'warm white', type: 'count' as const, target: 5, unit: 'pages' };
+        creatingHabit = true;
+        selectedHabitId = null;
+        habitDraft = {
+          ...createHabitDraft(selectedDate),
+          name,
+          icon: starter.icon,
+          colorName: starter.colorName,
+          color: `var(--color-${starter.colorName.replace(' ', '-')})`,
+          type: starter.type,
+          target: starter.target,
+          unit: starter.unit,
+        };
+        habitModalOpen = activeView !== 'habits';
+        habitModalOpeningAnimation = habitModalOpen;
+        profileMenuOpen = false;
+        settingsOpen = false;
+        toastMessage = '';
+        draw();
+        root.querySelector<HTMLInputElement>(activeView === 'habits' ? '.view-stage [data-habit-name]' : '.habit-editor-overlay [data-habit-name]')?.focus();
+      });
+    });
+
     root.querySelector<HTMLButtonElement>('[data-habit-modal-close]')?.addEventListener('click', () => {
       habitModalOpen = false;
       draw();
@@ -649,16 +760,6 @@ export function renderApp(root: HTMLElement): void {
       });
     });
 
-    root.querySelectorAll<HTMLButtonElement>('[data-idea]').forEach((button) => {
-      button.addEventListener('click', () => {
-        habitDraft.name = button.dataset.idea ?? '';
-        draw();
-        const input = root.querySelector<HTMLInputElement>('[data-habit-name]');
-        input?.focus();
-        input?.setSelectionRange(input.value.length, input.value.length);
-      });
-    });
-
     root.querySelector<HTMLFormElement>('[data-habit-form]')?.addEventListener('submit', (event) => {
       event.preventDefault();
       const form = event.currentTarget as HTMLFormElement;
@@ -695,7 +796,7 @@ export function renderApp(root: HTMLElement): void {
       if (existingIndex >= 0) habits[existingIndex] = habit;
       else habits.push(habit);
       selectedHabitId = habit.id;
-      creatingHabit = false;
+      creatingHabit = !habits.length;
       habitModalOpen = false;
       habitDraft = { ...habit, scheduleDays: [...habit.scheduleDays] };
       toastMessage = existingIndex >= 0 ? 'Habit saved' : 'Habit added';
@@ -724,9 +825,10 @@ export function renderApp(root: HTMLElement): void {
       const noMatches = root.querySelector<HTMLElement>('[data-search-empty]');
       if (noMatches) noMatches.hidden = !query || matches > 0;
     });
-    root.querySelector<HTMLButtonElement>('[data-habit-delete]')?.addEventListener('click', () => {
+    root.querySelector<HTMLButtonElement>('[data-habit-delete]')?.addEventListener('click', async (event) => {
+      event.stopPropagation();
       const habit = habits.find((item) => item.id === selectedHabitId);
-      if (!habit || !window.confirm(`Delete “${habit.name}” and its check-ins? This cannot be undone.`)) return;
+      if (!habit || !await requestConfirmation('Delete this habit?', `“${habit.name}” and its check-ins will be deleted. This cannot be undone.`, 'Delete habit')) return;
       habits = habits.filter((item) => item.id !== habit.id);
       Object.values(logs).forEach((day) => { delete day[habit.id]; });
       Object.values(completionTimes).forEach((day) => { delete day[habit.id]; });
@@ -912,11 +1014,80 @@ export function renderApp(root: HTMLElement): void {
     candidates[0].control.focus();
   });
 
+  function requestConfirmation(title: string, message: string, confirmLabel = 'Continue', notice = false): Promise<boolean> {
+    return new Promise((resolve) => {
+      pendingConfirmation = { title, message, confirmLabel, notice, resolve };
+      draw();
+      queueMicrotask(() => root.querySelector<HTMLButtonElement>('[data-confirm-accept]')?.focus());
+    });
+  }
+  function settleConfirmation(confirmed: boolean): void {
+    const current = pendingConfirmation;
+    if (!current) return;
+    pendingConfirmation = null;
+    current.resolve(confirmed);
+    draw();
+  }
+
+  const closePopupsOnOutsideClick = (event: MouseEvent): void => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    let shouldRedraw = false;
+
+    if (profileMenuOpen && !target.closest('.profile-menu') && !target.closest('[data-profile-toggle]')) {
+      profileMenuOpen = false;
+      shouldRedraw = true;
+    }
+    if (settingsOpen && !target.closest('.settings-popover') && !target.closest('[data-settings-toggle]')) {
+      settingsOpen = false;
+      weekStartOpen = false;
+      shouldRedraw = true;
+    } else if (weekStartOpen && !target.closest('.week-select')) {
+      weekStartOpen = false;
+      shouldRedraw = true;
+    }
+    if (yearSelectorOpen && !target.closest('.year-selector')) {
+      yearSelectorOpen = false;
+      shouldRedraw = true;
+    }
+    root.querySelectorAll<HTMLElement>('.time-unit-picker').forEach((picker) => {
+      if (target.closest('.time-unit-picker') || picker.querySelector<HTMLElement>('.time-unit-menu')?.hidden !== false) return;
+      const menu = picker.querySelector<HTMLElement>('.time-unit-menu');
+      const trigger = picker.querySelector<HTMLButtonElement>('[data-time-unit-toggle]');
+      if (menu) menu.hidden = true;
+      trigger?.setAttribute('aria-expanded', 'false');
+    });
+    if (pendingConfirmation && !target.closest('.veltrio-confirm-dialog')) {
+      const current = pendingConfirmation;
+      pendingConfirmation = null;
+      current.resolve(false);
+      shouldRedraw = true;
+    }
+    if (shouldRedraw) draw();
+  };
+  document.addEventListener('click', closePopupsOnOutsideClick);
+
+  window.addEventListener('veltrio:notice', (event) => {
+    const detail = (event as CustomEvent<{ title?: string; message?: string }>).detail;
+    void requestConfirmation(detail?.title ?? 'A note from Veltrio', detail?.message ?? 'Something needs your attention.', 'Okay', true);
+  });
+  window.addEventListener('veltrio:cloud-save-error', () => {
+    toastMessage = 'Your changes could not sync. Check your connection and try again.';
+    draw();
+  });
+  window.addEventListener('veltrio:app-teardown', () => {
+    if (pendingConfirmation) settleConfirmation(false);
+    document.removeEventListener('click', closePopupsOnOutsideClick);
+  }, { once: true });
   draw();
 }
 
 function formatCompletionTime(): string {
   return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ?? character);
 }
 
 function setCompletionTime(times: Record<string, Record<string, string>>, date: DateKey, habitId: string, value: string | undefined): void {

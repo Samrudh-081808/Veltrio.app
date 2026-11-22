@@ -29,7 +29,7 @@ export function renderMilestonesView(habits: Habit[], logs: HabitLog, date: Date
     { kind: 'checkins', title: 'Check-ins' }, { kind: 'perfect', title: 'Perfect days' }, { kind: 'streak', title: 'Streaks' },
   ] as const;
   const sections = groups.map((group) => `<section class="milestone-group"><h2>${group.title}</h2><div class="milestone-group-grid">${milestones.filter((item) => item.kind === group.kind).map((item, index) => cardFor(item, index)).join('')}</div></section>`).join('');
-  return `<div class="milestones-view"><header class="view-heading"><div><span class="eyebrow">${reached} OF ${milestones.length} REACHED</span><h1>Milestones</h1></div></header><div class="milestone-groups">${sections}</div></div>`;
+  return `<div class="milestones-view"><header class="view-heading"><div><span class="eyebrow">${reached} OF ${milestones.length} REACHED</span><h1>Milestones</h1></div></header>${habits.length ? '' : '<section class="view-empty-banner"><span class="view-empty-mark" aria-hidden="true">✦</span><div><span class="eyebrow">A LITTLE PROGRESS ADDS UP</span><h2>Your milestones are ready when you are.</h2><p>Every check-in brings the first streak within reach.</p></div><button type="button" class="empty-state-cta" data-new-habit>Create a habit <span aria-hidden="true">↗</span></button></section>'}<div class="milestone-groups">${sections}</div></div>`;
 }
 
 function renderMilestoneDetail(item: typeof milestones[number], value: number, date: DateKey, from: DateKey, habits: Habit[], logs: HabitLog, id: string): string {

@@ -44,13 +44,24 @@ export function mountTooltipLayer(root: HTMLElement): () => void {
       tooltip.hidden = false;
       const bounds = target.getBoundingClientRect();
       const tipBounds = tooltip.getBoundingClientRect();
-      const left = Math.max(12, Math.min(bounds.left + bounds.width / 2 - tipBounds.width / 2, window.innerWidth - tipBounds.width - 12));
+      const leftOfTarget = bounds.left - tipBounds.width - 9;
+      const showLeft = Boolean(target.closest('.profile-menu')) && !target.matches('[data-profile-toggle]') && leftOfTarget >= 8;
+      const left = showLeft
+        ? leftOfTarget
+        : Math.max(12, Math.min(bounds.left + bounds.width / 2 - tipBounds.width / 2, window.innerWidth - tipBounds.width - 12));
       const above = bounds.top - tipBounds.height - 9;
-      const showBelow = above < 8;
-      const top = showBelow ? Math.min(window.innerHeight - tipBounds.height - 8, bounds.bottom + 9) : above;
+      const showBelow = !showLeft && above < 8;
+      const top = showLeft
+        ? Math.max(8, Math.min(bounds.top + (bounds.height - tipBounds.height) / 2, window.innerHeight - tipBounds.height - 8))
+        : showBelow ? Math.min(window.innerHeight - tipBounds.height - 8, bounds.bottom + 9) : above;
+      const arrowLeft = Math.max(8, Math.min(bounds.left + bounds.width / 2 - left - 4, tipBounds.width - 16));
+      const arrowTop = Math.max(8, Math.min(bounds.top + bounds.height / 2 - top - 4, tipBounds.height - 16));
       tooltip.classList.toggle('is-below', showBelow);
+      tooltip.classList.toggle('is-left', showLeft);
       tooltip.style.left = `${left}px`;
       tooltip.style.top = `${Math.max(8, top)}px`;
+      tooltip.style.setProperty('--tooltip-arrow-left', `${arrowLeft}px`);
+      tooltip.style.setProperty('--tooltip-arrow-top', `${arrowTop}px`);
       requestAnimationFrame(() => {
         if (activeTarget === target && !tooltip.hidden) tooltip.classList.add('is-visible');
       });
