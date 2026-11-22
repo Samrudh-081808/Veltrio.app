@@ -37,7 +37,6 @@ if (cursorToggle) {
 
 let busy = false;
 let signingIn = false;
-let hasSavedAnonymousSession = false;
 
 function showMessage(message: string, isError = false): void {
   if (!signInMessage) return;
@@ -107,7 +106,9 @@ function setSignInMode(value: boolean): void {
   if (prompt) prompt.textContent = value ? 'New to Veltrio?' : 'Already have a space?';
   if (toggle) {
     toggle.textContent = value ? 'Create a space' : 'Sign in with username';
-    toggle.hidden = hasSavedAnonymousSession;
+    // Keep mode switching available even when this browser has a saved
+    // anonymous session so users can create a different space.
+    toggle.hidden = false;
   }
   showMessage('');
 }
@@ -291,7 +292,6 @@ window.addEventListener('veltrio:signout-request', async (event) => {
     if (error) throw error;
     setStorageUser(null);
     setDemoMode(false);
-    hasSavedAnonymousSession = false;
     window.dispatchEvent(new Event('veltrio:app-teardown'));
     appRoot.hidden = true;
     appRoot.inert = true;
@@ -315,7 +315,6 @@ if (isSupabaseConfigured()) {
   requireSupabase().auth.getSession().then(({ data, error }) => {
     if (error) { showMessage(error.message, true); return; }
     if (data.session?.user?.is_anonymous) {
-      hasSavedAnonymousSession = true;
       setSignInMode(true);
       showMessage('');
     } else if (data.session?.user) {
