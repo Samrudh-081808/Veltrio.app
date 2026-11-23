@@ -15,8 +15,8 @@ import { renderSettingsPanel } from '../components/shell/SettingsPanel';
 import { mountTooltipLayer } from '../components/ui/Tooltip';
 import { mountSmoothCursor } from '../components/ui/SmoothCursor';
 import { mountNumberTickers } from '../components/ui/NumberTicker';
-import { defaultPreferences, downloadBackup, loadAppData, parseAppData, saveAppData } from '../features/habits/habit-storage';
-import type { AppPreferences, HabitAppData } from '../features/habits/habit-storage';
+import { defaultPreferences, downloadBackup, inspectAppData, loadAppData, saveAppData } from '../features/habits/habit-storage';
+import type { AppDataCheck, AppPreferences, HabitAppData } from '../features/habits/habit-storage';
 import { removeAccountAvatar, uploadAccountAvatar } from '../supabase/client';
 import type { Habit, HabitType, TimeOfDay, Weekday } from '../features/habits/habit-types';
 
@@ -58,7 +58,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
   let habitSearch = '';
   let habitSearchOpen = false;
   let profileMenuOpen = false;
-  let pendingConfirmation: { title: string; message: string; confirmLabel: string; notice: boolean; resolve: (confirmed: boolean) => void } | null = null;
+  let pendingConfirmation: { title: string; message: string; confirmLabel: string; notice: boolean; checks?: AppDataCheck[]; resolve: (confirmed: boolean) => void } | null = null;
 
   const draw = (): void => {
     hideTooltip();
@@ -96,7 +96,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
         ${habitModalOpen ? renderHabitsView(habits, logs, selectedDate, null, habitDraft, true, true, habitModalOpeningAnimation) : ''}
         ${toastMessage ? `<div class="toast ${undoAction?.perfect ? 'toast--perfect' : ''}" role="status"><span class="toast-check">✓</span><span>${toastMessage}</span>${undoAction ? '<button type="button" class="toast-undo" data-undo aria-label="Undo last habit completion">Undo</button>' : ''}<button type="button" class="toast-close" aria-label="Dismiss notification">×</button></div>` : ''}
         ${settingsOpen ? renderSettingsPanel(preferences, weekStartOpen, Boolean(accountUserId), Boolean(smoothCursor?.isEnabled()), Boolean(smoothCursor), Boolean(accountEmail?.startsWith('@'))) : ''}
-        ${pendingConfirmation ? `<div class="veltrio-dialog-backdrop" data-confirm-backdrop><section class="veltrio-confirm-dialog" role="${pendingConfirmation.notice ? 'dialog' : 'alertdialog'}" aria-modal="true" aria-labelledby="veltrio-confirm-title" aria-describedby="veltrio-confirm-message"><span class="eyebrow">VELTRIO</span><h2 id="veltrio-confirm-title">${escapeHtml(pendingConfirmation.title)}</h2><p id="veltrio-confirm-message">${escapeHtml(pendingConfirmation.message)}</p><div class="veltrio-confirm-actions">${pendingConfirmation.notice ? '' : '<button class="soft-button" type="button" data-confirm-cancel>Cancel</button>'}<button class="${pendingConfirmation.notice ? 'empty-state-cta' : 'confirm-danger-button'}" type="button" data-confirm-accept>${escapeHtml(pendingConfirmation.confirmLabel)}</button></div></section></div>` : ''}
+        ${pendingConfirmation ? `<div class="veltrio-dialog-backdrop" data-confirm-backdrop><section class="veltrio-confirm-dialog" role="${pendingConfirmation.notice ? 'dialog' : 'alertdialog'}" aria-modal="true" aria-labelledby="veltrio-confirm-title" aria-describedby="veltrio-confirm-message"><span class="eyebrow">VELTRIO</span><h2 id="veltrio-confirm-title">${escapeHtml(pendingConfirmation.title)}</h2><p id="veltrio-confirm-message">${escapeHtml(pendingConfirmation.message)}</p>${pendingConfirmation.checks?.length ? `<ul class="veltrio-import-checks" aria-label="Backup compatibility checks">${pendingConfirmation.checks.map((check) => `<li class="is-${check.state}"><span class="import-check-mark" aria-hidden="true">${check.state === 'passed' ? '✓' : check.state === 'warning' ? '!' : '×'}</span><span><strong>${escapeHtml(check.label)}</strong><small>${escapeHtml(check.detail)}</small></span></li>`).join('')}</ul>` : ''}<div class="veltrio-confirm-actions">${pendingConfirmation.notice ? '' : '<button class="soft-button" type="button" data-confirm-cancel>Cancel</button>'}<button class="${pendingConfirmation.notice ? 'empty-state-cta' : 'confirm-danger-button'}" type="button" data-confirm-accept>${escapeHtml(pendingConfirmation.confirmLabel)}</button></div></section></div>` : ''}
       </div>
     `;
     mountNumberTickers(root);
@@ -272,12 +272,34 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
       event.preventDefault();
       options[nextIndex]?.focus();
     }));
-    root.querySelector<HTMLButtonElement>('[data-export-data]')?.addEventListener('click', () => downloadBackup({ version: 1, habits, logs, preferences }));
+    root.querySelector<HTMLButtonElement>('[data-export-data]')?.addEventListener('click', () => downloadBackup({ version: 1, habits, logs, preferences, completionTimes }));
     root.querySelector<HTMLInputElement>('[data-import-data]')?.addEventListener('change', async (event) => {
-      const file = (event.currentTarget as HTMLInputElement).files?.[0];
+      const fileInput = event.currentTarget as HTMLInputElement;
+      const file = fileInput.files?.[0];
       if (!file) return;
       try {
-        const imported = parseAppData(await file.text());
+        const inspection = inspectAppData(await file.text());
+        fileInput.value = '';
+        if (!inspection.valid || !inspection.data) {
+          await requestConfirmation(
+            'Backup check failed',
+            'Veltrio found data that does not fit its backup format. Nothing was imported. Review the checks below and choose a compatible backup.',
+            'Okay',
+            true,
+            inspection.checks,
+          );
+          return;
+        }
+        const storageLocation = accountUserId ? 'your Veltrio account' : 'this browser';
+        const confirmed = await requestConfirmation(
+          'Replace saved data?',
+          `${file.name} passed the compatibility checks. Importing it replaces the habits, check-ins, and preferences currently saved in ${storageLocation}. This cannot be undone.`,
+          'Replace my data',
+          false,
+          inspection.checks,
+        );
+        if (!confirmed) return;
+        const imported = inspection.data;
         habits = imported.habits;
         logs = imported.logs;
         completionTimes = imported.completionTimes ?? {};
@@ -286,10 +308,17 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
         habitDraft = habits[0] ? { ...habits[0], scheduleDays: [...habits[0].scheduleDays] } : createHabitDraft(selectedDate);
         settingsOpen = false;
         toastMessage = 'Backup imported';
+        draw();
       } catch (error) {
-        toastMessage = error instanceof Error ? error.message : 'Could not import that file';
+        fileInput.value = '';
+        await requestConfirmation(
+          'Could not read this backup',
+          error instanceof Error ? error.message : 'Veltrio could not read that file. Nothing was changed.',
+          'Okay',
+          true,
+          [{ label: 'Backup file', state: 'failed', detail: 'The file could not be opened.' }],
+        );
       }
-      draw();
     });
     root.querySelector<HTMLButtonElement>('[data-load-sample]')?.addEventListener('click', () => {
       habits = structuredClone(sampleHabits);
@@ -1014,9 +1043,9 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
     candidates[0].control.focus();
   });
 
-  function requestConfirmation(title: string, message: string, confirmLabel = 'Continue', notice = false): Promise<boolean> {
+  function requestConfirmation(title: string, message: string, confirmLabel = 'Continue', notice = false, checks?: AppDataCheck[]): Promise<boolean> {
     return new Promise((resolve) => {
-      pendingConfirmation = { title, message, confirmLabel, notice, resolve };
+      pendingConfirmation = { title, message, confirmLabel, notice, checks, resolve };
       draw();
       queueMicrotask(() => root.querySelector<HTMLButtonElement>('[data-confirm-accept]')?.focus());
     });

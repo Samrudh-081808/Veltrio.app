@@ -1,0 +1,12 @@
+.viewport-gate[hidden] { display: none !important; }
+.viewport-gate { position: fixed; z-index: 2147483647; inset: 0; display: grid; place-items: center; overflow: auto; padding: 24px; color: #f1f4f1; background: radial-gradient(ellipse at 50% 8%, #1e3b30 0, #101512 48%, #090c0a 100%); font-family: "Hanken Grotesk", "Segoe UI", sans-serif; }
+.viewport-gate-card { width: min(460px, 100%); padding: clamp(24px, 6vw, 38px); border: 1px solid #ffffff20; border-radius: 26px; background: linear-gradient(145deg, #1b211eea, #111512f2); box-shadow: 0 28px 100px #000b, inset 0 1px #ffffff0b; text-align: center; }
+.viewport-gate-brand { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 30px; color: #edf2ee; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+.viewport-gate-brand img { width: 34px; height: 34px; object-fit: contain; }
+.viewport-gate-eyebrow { margin: 0 0 12px; color: #9be2be; font: 500 10px/1.5 "DM Mono", monospace; letter-spacing: .18em; text-transform: uppercase; }
+.viewport-gate-card h1 { margin: 0; color: #f4f5f1; font-size: clamp(28px, 7vw, 38px); font-weight: 750; letter-spacing: -.055em; line-height: 1.02; }
+.viewport-gate-copy { margin: 16px auto 0; max-width: 360px; color: #adb8b0; font-size: 14px; line-height: 1.65; }
+.viewport-gate-size { margin: 16px 0 0; color: #829087; font: 10px/1.6 "DM Mono", monospace; }
+.viewport-gate-card button { min-height: 44px; margin-top: 25px; padding: 0 19px; border: 1px solid #c3ee7366; border-radius: 999px; color: #11150f; background: linear-gradient(105deg, #c2ed62, #56c4a0); font: 700 12px "Hanken Grotesk", "Segoe UI", sans-serif; cursor: pointer; }
+.viewport-gate-card button:focus-visible { outline: 3px solid #e4f9bf; outline-offset: 3px; }
+body.viewport-limited { overflow: hidden !important; }

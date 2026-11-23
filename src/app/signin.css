@@ -89,6 +89,6 @@
 .demo-dialog-actions { display:grid;grid-template-columns:auto 1fr;gap:9px; }
 .demo-dialog-actions button { height:42px;padding:0 16px;border:1px solid #ffffff1b;border-radius:10px;font:600 11px var(--font-body); }
 .demo-cancel { background:#ffffff08;color:#ddd; }
-.demo-continue { background:linear-gradient(105deg,#c2ed62,#7dca71 54%,#51bda0);border-color:#d8eda243!important;color:#101411; }
-.demo-continue .signin-action-icon { margin-left:5px; }
+.demo-continue { position:relative;display:grid;place-items:center;background:linear-gradient(105deg,#c2ed62,#7dca71 54%,#51bda0);border-color:#d8eda243!important;color:#101411; }
+.demo-continue .signin-action-icon { position:absolute;right:15px;margin:0; }
 @media(max-width:560px) { .signin-socials {gap:8px;}.signin-socials button {height:41px;}.demo-dialog { padding:24px; } }

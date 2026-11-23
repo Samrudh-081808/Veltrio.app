@@ -48,6 +48,10 @@ export function renderHeader(
       </div>
 
       <div class="header-right">
+        <button class="install-app-button app-install-button" type="button" data-install-app aria-label="Install Veltrio" title="Install Veltrio" hidden>
+          <img src="/icons/veltrio-refined-mark.svg" alt="" />
+          <span>Install Veltrio</span>
+        </button>
         <div class="header-actions">
           <button class="icon-button" type="button" aria-label="Settings" data-veltrio-tooltip="Settings" data-settings-toggle><img class="icon-image" src="/icons/settings.svg" alt="" /></button>
           <div class="profile-menu-wrap">

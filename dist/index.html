@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#111113" />
     <meta name="description" content="A colorful, calm space to build daily habits." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Veltrio" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/veltrio-pwa-192.png" />
+    <link rel="stylesheet" href="/viewport-gate.css" />
+    <link rel="stylesheet" href="/install-app.css" />
+    <script src="/install-app.js" defer></script>
     <link rel="icon" type="image/svg+xml" href="/icons/veltrio-refined-mark.svg" />
     <title>Veltrio — Daily habits</title>
     <style>
@@ -12,11 +20,21 @@
       #app { min-height: 100vh; min-height: 100dvh; }
       #signin-screen { visibility: hidden; }
     </style>
-    <script type="module" crossorigin src="/assets/main-BumO-Jo_.js"></script>
+    <script type="module" crossorigin src="/assets/main-DKTwPySW.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/SmoothCursor-BvFmgEEN.js">
-    <link rel="stylesheet" crossorigin href="/assets/main-DY54T7V_.css">
+    <link rel="stylesheet" crossorigin href="/assets/main--BffIlTr.css">
   </head>
   <body>
+    <div class="viewport-gate" id="viewport-gate" hidden>
+      <section class="viewport-gate-card" role="dialog" aria-modal="true" aria-labelledby="viewport-gate-title" aria-describedby="viewport-gate-description" tabindex="-1">
+        <div class="viewport-gate-brand"><img src="/icons/veltrio-refined-mark.svg" alt="" /><span>Veltrio</span></div>
+        <p class="viewport-gate-eyebrow">A little more room</p>
+        <h1 id="viewport-gate-title">This view needs a larger screen.</h1>
+        <p class="viewport-gate-copy" id="viewport-gate-description">Veltrio isn’t tuned for small screens yet. Widen this browser window or open the site on a larger screen to continue.</p>
+        <p class="viewport-gate-size">For now, use a window at least 760 px wide and 540 px tall.</p>
+        <button type="button" data-viewport-recheck>Check screen size</button>
+      </section>
+    </div>
     <main class="signin-screen" id="signin-screen">
       <div class="signin-atmosphere" aria-hidden="true">
         <svg class="signin-svg-filters" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><filter id="signin-liquid-chrome" x="-14%" y="-14%" width="128%" height="128%"><feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="2" seed="13" result="liquid-noise"><animate attributeName="baseFrequency" values=".012 .018;.021 .009;.012 .018" dur="12s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="liquid-noise" scale="29" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
@@ -61,10 +79,12 @@
           <p class="signin-kicker">VELTRIO APP DEMO</p>
           <h2 id="demo-dialog-title">Explore without saving</h2>
           <p id="demo-dialog-description">You’ll enter with sample habits. Any changes you make in the demo will not be saved to this device.</p>
-          <div class="demo-dialog-actions"><button type="button" class="demo-cancel" id="demo-cancel">Go back</button><button type="button" class="demo-continue" id="demo-continue">Continue to demo <svg class="signin-action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+          <div class="demo-dialog-actions"><button type="button" class="demo-cancel" id="demo-cancel">Go back</button><button type="button" class="demo-continue" id="demo-continue">Continue to demo <svg class="signin-action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
         </section>
       </div>
     </main>
     <div id="app" hidden inert></div>
+    <script src="/viewport-gate.js" defer></script>
+    <script src="/pwa-register.js" defer></script>
   </body>
 </html>
