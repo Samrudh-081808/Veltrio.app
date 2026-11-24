@@ -4,7 +4,7 @@ import './app/signin.css';
 import { renderApp } from './app/app';
 import { clearLocalAppData, flushCloudSaves, loadAccountData, setDemoMode, setStorageUser } from './features/habits/habit-storage';
 import type { HabitAppData } from './features/habits/habit-storage';
-import { isSupabaseConfigured, requireSupabase } from './supabase/client';
+import { isSupabaseConfigured, removeAccountAvatar, requireSupabase } from './supabase/client';
 import { mountSmoothCursor } from './components/ui/SmoothCursor';
 import { mountTooltipLayer } from './components/ui/Tooltip';
 
@@ -340,10 +340,13 @@ window.addEventListener('veltrio:signout-request', async (event) => {
   }
 });
 
-window.addEventListener('veltrio:delete-account-request', async () => {
+window.addEventListener('veltrio:delete-account-request', async (event) => {
+  const detail = (event as CustomEvent<{ accountUserId?: string; hasAvatar?: boolean }>).detail;
   try {
+    if (!detail?.accountUserId) throw new Error('Could not identify the signed-in account. Please sign in again and retry.');
     await flushCloudSaves();
-    const { error } = await requireSupabase().functions.invoke('delete-account', { method: 'POST' });
+    if (detail.hasAvatar) await removeAccountAvatar(detail.accountUserId);
+    const { error } = await requireSupabase().rpc('delete_veltrio_account');
     if (error) throw error;
     await requireSupabase().auth.signOut({ scope: 'local' });
     clearLocalAppData();
@@ -362,7 +365,7 @@ window.addEventListener('veltrio:delete-account-request', async () => {
     showMessage('Your account and saved data have been deleted.');
   } catch (error) {
     window.dispatchEvent(new CustomEvent('veltrio:notice', {
-      detail: { title: 'Could not delete account', message: getErrorMessage(error, 'Please try again. Your account has not been deleted.') },
+      detail: { title: 'Could not finish deleting your account', message: getErrorMessage(error, 'Please retry. If you had a profile photo, it may already have been removed.') },
     }));
   }
 });

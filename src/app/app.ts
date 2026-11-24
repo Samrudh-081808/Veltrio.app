@@ -238,13 +238,20 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
     root.querySelector<HTMLButtonElement>('[data-switch-account]')?.addEventListener('click', () => {
       window.dispatchEvent(new CustomEvent('veltrio:signout-request', { detail: { switchAccount: true } }));
     });
-    root.querySelector<HTMLButtonElement>('[data-delete-account]')?.addEventListener('click', async () => {
+    root.querySelector<HTMLButtonElement>('[data-delete-account]')?.addEventListener('click', async (event) => {
+      // The global outside-click handler otherwise sees this opening click after
+      // the confirmation is rendered and immediately dismisses the dialog.
+      event.stopPropagation();
       const confirmed = await requestConfirmation(
         'Permanently delete your account?',
         'This deletes your Veltrio profile, habits, history, and profile photo, then signs you out. This cannot be undone.',
         'Delete account',
       );
-      if (confirmed) window.dispatchEvent(new Event('veltrio:delete-account-request'));
+      if (confirmed) {
+        window.dispatchEvent(new CustomEvent('veltrio:delete-account-request', {
+          detail: { accountUserId, hasAvatar: Boolean(preferences.avatarUrl) },
+        }));
+      }
     });
     root.querySelector<HTMLButtonElement>('[data-confirm-cancel]')?.addEventListener('click', () => settleConfirmation(false));
     root.querySelector<HTMLButtonElement>('[data-confirm-accept]')?.addEventListener('click', () => settleConfirmation(true));
