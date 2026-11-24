@@ -4,7 +4,13 @@ const projectUrl = import.meta.env.VITE_SUPABASE_URL;
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 export const supabase = projectUrl && publishableKey
-  ? createClient(projectUrl, publishableKey)
+  ? createClient(projectUrl, publishableKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      storage: window.localStorage,
+    },
+  })
   : null;
 
 export function isSupabaseConfigured(): boolean {
