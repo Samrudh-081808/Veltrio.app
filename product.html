@@ -22,9 +22,9 @@
   <body>
     <header class="site-header">
       <nav class="site-nav" aria-label="Main navigation">
-        <span class="nav-links nav-links--left"><a class="is-current" href="#home">Home</a><a href="#features">Features</a></span>
-        <span class="nav-face-slot"><button class="nav-face" id="smooth-cursor-toggle" type="button" aria-pressed="false" aria-label="Turn smooth cursor on" title="Smooth cursor off; click to turn on"><span class="nav-face-eyes" aria-hidden="true"><i></i><i></i></span></button></span>
-        <span class="nav-links nav-links--right"><a href="#inside">Inside</a><a href="#about">About</a></span>
+        <span class="nav-links nav-links--left"><a class="is-current" href="/home" data-section-route="home">Home</a><a href="/features" data-section-route="features">Features</a></span>
+        <span class="nav-face-slot"><span class="nav-face" aria-hidden="true"><span class="nav-face-eyes"><i></i><i></i></span></span></span>
+        <span class="nav-links nav-links--right"><a href="/inside" data-section-route="inside">Inside</a><a href="/about" data-section-route="about">About</a></span>
       </nav>
       <button class="install-app-button" type="button" data-install-app aria-label="Install Veltrio" title="Install Veltrio" hidden>
         <img src="/icons/veltrio-refined-mark.svg" alt="" />
@@ -42,12 +42,12 @@
               <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 24 47 78c2 4 6 4 9 0l13-23" stroke="#8295A4" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="m29 24 18 27c2 4 7 5 10 0l12-27" stroke="#BEC99B" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="m57 53 26-42" stroke="#36D6AA" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span>Veltrio</span>
             </div>
-            <a class="hero-eyebrow" href="#features"><span class="eyebrow-dot"></span> A calmer way to build good habits <span aria-hidden="true">↗</span></a>
+            <a class="hero-eyebrow" href="/features" data-section-route="features"><span class="eyebrow-dot"></span> A calmer way to build good habits <span aria-hidden="true">↗</span></a>
             <h1 id="hero-title">Small steps.<br /><span>Stronger days.</span></h1>
             <p class="hero-description">Build routines that feel like yours. Keep your habits clear, notice your progress, and find your rhythm one day at a time.</p>
             <div class="hero-actions">
-              <a class="action-primary" href="#inside">Explore Veltrio <span aria-hidden="true">→</span></a>
-              <a class="action-secondary" href="./index.html?signup">Sign up</a>
+              <a class="action-primary" href="/inside" data-section-route="inside">Explore Veltrio <span aria-hidden="true">→</span></a>
+              <a class="action-secondary" href="/signup">Sign up</a>
             </div>
             <p class="wave-hint"><span aria-hidden="true">✳</span> Move your cursor to gather the teal field · click to burst</p>
           </div>
@@ -63,7 +63,7 @@
             <div class="floating-orbit orbit-b" aria-hidden="true"><span>↗</span></div>
           </div>
         </div>
-        <a class="scroll-cue" href="#features"><span class="scroll-cue-arrow">↓</span><span>Scroll to explore</span></a>
+        <a class="scroll-cue" href="/features" data-section-route="features"><span class="scroll-cue-arrow">↓</span><span>Scroll to explore</span></a>
         <div class="hero-index"><span>01</span><i></i><span>05</span></div>
       </section>
 
@@ -85,7 +85,7 @@
       </section>
 
       <section class="year-section page-section" id="year">
-        <div class="year-copy reveal"><p class="section-label">THE LONG VIEW</p><h2>Progress you<br />can <span>look back on.</span></h2><p>Every check-in becomes part of a year you can actually see. Find the patterns, celebrate the streaks, and keep going.</p><a class="text-link" href="#focus">See how it adds up <span>→</span></a></div>
+        <div class="year-copy reveal"><p class="section-label">THE LONG VIEW</p><h2>Progress you<br />can <span>look back on.</span></h2><p>Every check-in becomes part of a year you can actually see. Find the patterns, celebrate the streaks, and keep going.</p><a class="text-link" href="/insights" data-section-route="focus">See how it adds up <span>→</span></a></div>
         <div class="year-visual reveal"><div class="image-frame image-frame--year"><img src="./src/product-showcase/year.png" alt="Veltrio Year view showing a full-year habit heatmap and summary" loading="lazy" /></div><div class="year-float"><span class="year-float-icon">✳</span><span><small>YOUR YEAR, IN VIEW</small><b>One day at a time.</b></span></div></div>
       </section>
 
@@ -95,7 +95,7 @@
       </section>
 
       <section class="inside-section page-section" id="inside">
-        <div class="inside-copy reveal"><p class="section-label">A GOOD PLACE TO BEGIN</p><h2>Welcome<br /><span>inside Veltrio.</span></h2><p>Set up a habit in seconds, make it yours, and start with the next small step.</p><a class="action-primary" href="./index.html" target="_blank" rel="noopener">Continue to Veltrio <span aria-hidden="true">→</span></a><div class="inside-hbn">HBN <i>·</i> HABITS, BUILT NATURALLY</div></div>
+        <div class="inside-copy reveal"><p class="section-label">A GOOD PLACE TO BEGIN</p><h2>Welcome<br /><span>inside Veltrio.</span></h2><p>Set up a habit in seconds, make it yours, and start with the next small step.</p><a class="action-primary" href="/signup">Continue to Veltrio <span aria-hidden="true">→</span></a><div class="inside-hbn">HBN <i>·</i> HABITS, BUILT NATURALLY</div></div>
         <div class="inside-visual reveal"><div class="image-frame image-frame--modal"><img src="./src/product-showcase/new-habit.png" alt="Veltrio Add habit screen with habit preview, settings, ideas, and color choices" loading="lazy" /></div><div class="inside-sticker">Make it<br /><b>yours.</b></div></div>
       </section>
 
@@ -119,7 +119,7 @@
         </aside>
       </section>
 
-      <footer class="site-footer"><a class="footer-brand" href="#home"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 24 47 78c2 4 6 4 9 0l13-23" stroke="#8295A4" stroke-width="12" stroke-linecap="round"/><path d="m29 24 18 27c2 4 7 5 10 0l12-27" stroke="#BEC99B" stroke-width="12" stroke-linecap="round"/><path d="m57 53 26-42" stroke="#36D6AA" stroke-width="13" stroke-linecap="round"/></svg> Veltrio</a><span>Crafted with ❤️ by Sam</span><a href="#home">Back to top ↑</a></footer>
+      <footer class="site-footer"><a class="footer-brand" href="/home" data-section-route="home"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 24 47 78c2 4 6 4 9 0l13-23" stroke="#8295A4" stroke-width="12" stroke-linecap="round"/><path d="m29 24 18 27c2 4 7 5 10 0l12-27" stroke="#BEC99B" stroke-width="12" stroke-linecap="round"/><path d="m57 53 26-42" stroke="#36D6AA" stroke-width="13" stroke-linecap="round"/></svg> Veltrio</a><span>Crafted with ❤️ by Sam</span><a href="/home" data-section-route="home">Back to top ↑</a></footer>
     </main>
 
     <script>
@@ -287,15 +287,40 @@
         surface.addEventListener('pointercancel', () => { touchActive = false; lens.classList.remove('is-active'); });
       }
 
-      const navLinks = [...document.querySelectorAll('.site-nav a[href^="#"]')];
-      const featuresLink = navLinks.find(link => link.hash === '#features');
-      const featuresHeading = document.querySelector('.intro-section .section-heading');
-      featuresLink?.addEventListener('click', event => {
-        if (!featuresHeading) return;
-        event.preventDefault();
-        history.pushState(null, '', '#features');
-        featuresHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const sectionPaths = {
+        '/product': 'home', '/home': 'home', '/features': 'features',
+        '/year': 'year', '/insights': 'focus', '/inside': 'inside', '/about': 'about',
+      };
+      const pathForSection = { home: '/home', features: '/features', year: '/year', focus: '/insights', inside: '/inside', about: '/about' };
+      const navLinks = [...document.querySelectorAll('.site-nav a[data-section-route]')];
+      const targetFor = section => section === 'features'
+        ? document.querySelector('.intro-section .section-heading')
+        : document.getElementById(section);
+      const navigateToSection = (section, behavior = 'smooth') => {
+        const target = targetFor(section);
+        if (!target) return;
+        target.scrollIntoView({ behavior, block: 'start' });
+        navLinks.forEach(link => link.classList.toggle('is-current', link.dataset.sectionRoute === section));
+      };
+      document.querySelectorAll('a[data-section-route]').forEach(link => {
+        link.addEventListener('click', event => {
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const section = link.dataset.sectionRoute;
+          const path = pathForSection[section];
+          if (!path) return;
+          event.preventDefault();
+          if (window.location.pathname !== path) history.pushState(null, '', path);
+          navigateToSection(section);
+        });
       });
+      window.addEventListener('popstate', () => {
+        const section = sectionPaths[window.location.pathname];
+        if (section) navigateToSection(section, 'auto');
+      });
+      const directSection = sectionPaths[window.location.pathname];
+      if (directSection && window.location.pathname !== '/product') {
+        requestAnimationFrame(() => navigateToSection(directSection, 'auto'));
+      }
       const navFace = document.querySelector('.nav-face');
       if (navFace) {
         const eyes = [...navFace.querySelectorAll('.nav-face-eyes i')];
@@ -330,7 +355,7 @@
         if (navTargets[1] && marker >= navTargets[1].offsetTop) activeId = 'features';
         if (navTargets[2] && marker >= navTargets[2].offsetTop) activeId = 'inside';
         if (navTargets[3] && marker >= navTargets[3].offsetTop) activeId = 'about';
-        navLinks.forEach(link => link.classList.toggle('is-current', link.hash === `#${activeId}`));
+        navLinks.forEach(link => link.classList.toggle('is-current', link.dataset.sectionRoute === activeId));
       };
       const scheduleNavUpdate = () => {
         if (!navFrame) navFrame = requestAnimationFrame(updateNav);
@@ -345,10 +370,7 @@
         document.querySelectorAll('.reveal').forEach(item => revealObserver.observe(item));
       }
     </script>
-    <script type="module">
-      import { mountSmoothCursor } from './src/components/ui/SmoothCursor.ts';
-      mountSmoothCursor(document.querySelector('#smooth-cursor-toggle'));
-    </script>
+
     <script src="/pwa-register.js" defer></script>
   </body>
 </html>

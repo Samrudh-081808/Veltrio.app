@@ -939,6 +939,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--color-lime); ou
 .profile-name-field input:focus { border-color: var(--color-lime); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-lime), transparent 82%); }
 .profile-menu-action { width: 100%; min-height: 39px; padding: 0 8px; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 10px; color: var(--color-text-soft); background: transparent; text-align: left; font-size: 12px; font-weight: 650; }
 .profile-menu-action:hover { color: var(--color-text); background: #ffffff0a; }
+.profile-menu-delete-account { margin-top: 5px; color: #ff9a8d; }
+.profile-menu-delete-account:hover { color: #ffc0b8; background: #ff695b12; }
 .profile-menu-action:disabled { opacity: .42; cursor: not-allowed; }
 .profile-menu-tooltip-wrap { display: block; }
 .profile-menu-action-icon { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--color-border); border-radius: 8px; font-size: 16px; }

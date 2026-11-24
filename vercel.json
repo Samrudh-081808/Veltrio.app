@@ -1,0 +1,15 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/product.html" },
+    { "source": "/product", "destination": "/product.html" },
+    { "source": "/signup", "destination": "/index.html" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/app", "destination": "/index.html" },
+    { "source": "/home", "destination": "/product.html" },
+    { "source": "/features", "destination": "/product.html" },
+    { "source": "/year", "destination": "/product.html" },
+    { "source": "/insights", "destination": "/product.html" },
+    { "source": "/inside", "destination": "/product.html" },
+    { "source": "/about", "destination": "/product.html" }
+  ]
+}

@@ -70,6 +70,14 @@ export function loadLocalAppData(): HabitAppData | null {
   }
 }
 
+export function clearLocalAppData(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Clearing browser storage is best-effort when storage is unavailable.
+  }
+}
+
 export function saveAppData(data: HabitAppData): void {
   if (demoMode) return;
   if (currentUserId) {

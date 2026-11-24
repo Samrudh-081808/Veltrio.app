@@ -2,7 +2,7 @@ import './app/tokens.css';
 import './app/globals.css';
 import './app/signin.css';
 import { renderApp } from './app/app';
-import { flushCloudSaves, loadAccountData, setDemoMode, setStorageUser } from './features/habits/habit-storage';
+import { clearLocalAppData, flushCloudSaves, loadAccountData, setDemoMode, setStorageUser } from './features/habits/habit-storage';
 import type { HabitAppData } from './features/habits/habit-storage';
 import { isSupabaseConfigured, requireSupabase } from './supabase/client';
 import { mountSmoothCursor } from './components/ui/SmoothCursor';
@@ -64,8 +64,10 @@ function setBusy(value: boolean): void {
   if (submit) submit.disabled = value;
 }
 
-function setSignInMode(value: boolean): void {
+function setSignInMode(value: boolean, updatePath = true): void {
   signingIn = value;
+  const authPath = value ? '/login' : '/signup';
+  if (updatePath && window.location.pathname !== authPath) history.replaceState(null, '', authPath);
   const heading = document.querySelector<HTMLElement>('#signin-title');
   const description = document.querySelector<HTMLElement>('.signin-description');
   const nameLabel = document.querySelector<HTMLLabelElement>('#signin-name-label');
@@ -112,6 +114,8 @@ function setSignInMode(value: boolean): void {
   }
   showMessage('');
 }
+
+setSignInMode(window.location.pathname === '/login', false);
 
 document.querySelector<HTMLButtonElement>('#signin-secret-toggle')?.addEventListener('click', (event) => {
   const input = document.querySelector<HTMLInputElement>('#signin-secret');
@@ -160,6 +164,7 @@ async function openAccount(userId: string, accountLabel?: string, initialData?: 
     };
     setDemoMode(false);
     setStorageUser(userId);
+    if (window.location.pathname !== '/app') history.pushState(null, '', '/app');
     renderApp(appRoot, accountData, accountLabel, userId);
     hideSignInTooltip?.();
     if (demoDialog) demoDialog.hidden = true;
@@ -202,6 +207,7 @@ async function restoreAnonymousAccount(user: { id: string; user_metadata?: { use
 function enterDemo(): void {
   setDemoMode(true);
   setStorageUser(null);
+  if (window.location.pathname !== '/app') history.pushState(null, '', '/app');
   renderApp(appRoot);
   hideSignInTooltip?.();
   if (demoDialog) demoDialog.hidden = true;
@@ -334,6 +340,33 @@ window.addEventListener('veltrio:signout-request', async (event) => {
   }
 });
 
+window.addEventListener('veltrio:delete-account-request', async () => {
+  try {
+    await flushCloudSaves();
+    const { error } = await requireSupabase().functions.invoke('delete-account', { method: 'POST' });
+    if (error) throw error;
+    await requireSupabase().auth.signOut({ scope: 'local' });
+    clearLocalAppData();
+    setStorageUser(null);
+    setDemoMode(false);
+    window.dispatchEvent(new Event('veltrio:app-teardown'));
+    appRoot.hidden = true;
+    appRoot.inert = true;
+    appRoot.replaceChildren();
+    if (signIn) signIn.hidden = false;
+    setSignInMode(false);
+    for (const selector of ['#signin-name', '#signin-username', '#signin-secret']) {
+      const input = document.querySelector<HTMLInputElement>(selector);
+      if (input) input.value = '';
+    }
+    showMessage('Your account and saved data have been deleted.');
+  } catch (error) {
+    window.dispatchEvent(new CustomEvent('veltrio:notice', {
+      detail: { title: 'Could not delete account', message: getErrorMessage(error, 'Please try again. Your account has not been deleted.') },
+    }));
+  }
+});
+
 if (isSupabaseConfigured()) {
   requireSupabase().auth.getSession().then(({ data, error }) => {
     if (error) { showMessage(error.message, true); return; }
@@ -343,8 +376,13 @@ if (isSupabaseConfigured()) {
       });
     } else if (data.session?.user) {
       void getAccountLabel(data.session.user).then((label) => openAccount(data.session!.user.id, label));
+    } else if (window.location.pathname === '/app') {
+      setSignInMode(true);
+      showMessage('Sign in to open your space.');
     }
   });
+} else if (window.location.pathname === '/app') {
+  history.replaceState(null, '', '/signup');
 }
 
 appRoot.hidden = true;

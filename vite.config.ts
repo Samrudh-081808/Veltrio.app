@@ -3,18 +3,25 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   appType: 'spa',
   plugins: [{
-    name: 'veltrio-product-page-first',
+    name: 'veltrio-clean-paths',
     configureServer(server) {
-      server.middlewares.use((request, response, next) => {
-        if ((request.url ?? '').split('?')[0] !== '/') return next();
-        response.statusCode = 302;
-        response.setHeader('Location', '/product.html');
-        response.end();
+      const pageByPath: Record<string, string> = {
+        '/': '/product.html', '/product': '/product.html', '/signup': '/index.html', '/login': '/index.html', '/app': '/index.html',
+        '/home': '/product.html', '/features': '/product.html', '/year': '/product.html',
+        '/insights': '/product.html', '/inside': '/product.html', '/about': '/product.html',
+      };
+
+      server.middlewares.use((request, _response, next) => {
+        const requestUrl = new URL(request.url ?? '/', 'http://localhost');
+        const page = pageByPath[requestUrl.pathname];
+        if (!page) return next();
+        request.url = `${page}${requestUrl.search}`;
+        next();
       });
     },
   }],
   server: {
-    open: '/product.html',
+    open: '/product',
   },
   build: {
     rollupOptions: {
