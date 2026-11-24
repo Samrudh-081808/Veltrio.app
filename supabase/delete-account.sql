@@ -1,5 +1,10 @@
--- Run in Supabase SQL Editor. Account deletion is available only to the
--- authenticated session owner; linked device sessions are deleted with it.
+-- Run in Supabase SQL Editor. Set the avatars bucket to private in Dashboard
+-- Storage settings; Storage buckets must not be changed with SQL.
+-- Account deletion is available only to the authenticated session owner.
+alter table public.user_app_data drop column if exists updated_at;
+alter table public.veltrio_profiles drop column if exists created_at;
+alter table public.veltrio_profile_sessions drop column if exists created_at;
+
 create or replace function public.delete_veltrio_account()
 returns jsonb
 language plpgsql
@@ -27,8 +32,8 @@ begin
   -- Auth user if any account-owned object is still present.
   if exists (
     select 1
-      from storage.objects as object
-     where object.name like v_owner_id::text || '/%'
+      from storage.objects as stored_object
+     where stored_object.name like v_owner_id::text || '/%'
   ) then
     raise exception 'Remove your profile photo before deleting your account, then try again.';
   end if;

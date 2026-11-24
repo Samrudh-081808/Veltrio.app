@@ -4,7 +4,7 @@ import './app/signin.css';
 import { renderApp } from './app/app';
 import { clearLocalAppData, flushCloudSaves, loadAccountData, setDemoMode, setStorageUser } from './features/habits/habit-storage';
 import type { HabitAppData } from './features/habits/habit-storage';
-import { isSupabaseConfigured, removeAccountAvatar, requireSupabase } from './supabase/client';
+import { createAccountAvatarUrl, isSupabaseConfigured, removeAccountAvatar, requireSupabase } from './supabase/client';
 import { mountSmoothCursor } from './components/ui/SmoothCursor';
 import { mountTooltipLayer } from './components/ui/Tooltip';
 
@@ -162,6 +162,13 @@ async function openAccount(userId: string, accountLabel?: string, initialData?: 
       preferences: { name: profileDisplayName?.trim() || accountLabel?.replace(/^@/, '') || 'Your space', weekStartsMonday: true },
       completionTimes: {},
     };
+    if (accountData.preferences.avatarUrl) {
+      try {
+        accountData.preferences.avatarUrl = await createAccountAvatarUrl(userId);
+      } catch {
+        // Keep account access available if an avatar is missing or Storage is temporarily unavailable.
+      }
+    }
     setDemoMode(false);
     setStorageUser(userId);
     if (window.location.pathname !== '/app') history.pushState(null, '', '/app');
@@ -180,14 +187,13 @@ async function openAccount(userId: string, accountLabel?: string, initialData?: 
   }
 }
 
-async function getAccountLabel(user: { id: string; email?: string; is_anonymous?: boolean; user_metadata?: { username?: string } }): Promise<string | undefined> {
+async function getAccountLabel(user: { id: string; email?: string; is_anonymous?: boolean }): Promise<string | undefined> {
   if (!user.is_anonymous) return user.email;
-  if (user.user_metadata?.username) return `@${user.user_metadata.username}`;
   const { data } = await requireSupabase().from('veltrio_profiles').select('username').eq('user_id', user.id).maybeSingle();
   return data?.username ? `@${data.username}` : '@username';
 }
 
-async function restoreAnonymousAccount(user: { id: string; user_metadata?: { username?: string } }): Promise<void> {
+async function restoreAnonymousAccount(_user: { id: string }): Promise<void> {
   // Anonymous Supabase sessions are device credentials. For username-based
   // spaces, that session ID differs from the profile/data owner ID, so resolve
   // the mapping before loading account data after a reload.
@@ -200,7 +206,7 @@ async function restoreAnonymousAccount(user: { id: string; user_metadata?: { use
     showMessage('Please sign in to reopen your space.');
     return;
   }
-  const username = profile.username ?? user.user_metadata?.username;
+  const username = profile.username;
   await openAccount(profile.user_id, username ? `@${username}` : '@username', undefined, profile.display_name);
 }
 
@@ -208,7 +214,7 @@ function enterDemo(): void {
   setDemoMode(true);
   setStorageUser(null);
   if (window.location.pathname !== '/app') history.pushState(null, '', '/app');
-  renderApp(appRoot);
+  renderApp(appRoot, undefined, undefined, undefined, true);
   hideSignInTooltip?.();
   if (demoDialog) demoDialog.hidden = true;
   if (signIn) signIn.hidden = true;
@@ -245,7 +251,7 @@ signInForm?.addEventListener('submit', async (event) => {
       if (sessionError) throw sessionError;
       let sessionUser = sessionData.session?.user;
       if (!sessionUser?.is_anonymous) {
-        const { data: anonymousData, error: anonymousError } = await client.auth.signInAnonymously({ options: { data: { username } } });
+        const { data: anonymousData, error: anonymousError } = await client.auth.signInAnonymously();
         if (anonymousError) throw anonymousError;
         sessionUser = anonymousData.user ?? undefined;
       }
@@ -256,8 +262,6 @@ signInForm?.addEventListener('submit', async (event) => {
       });
       if (profileError) throw profileError;
       if (!profile?.user_id) throw new Error('Username or secret word is incorrect, or sign-in is temporarily locked.');
-      const { error: metadataError } = await client.auth.updateUser({ data: { username: profile.username } });
-      if (metadataError) throw metadataError;
       await openAccount(profile.user_id, `@${profile.username}`, undefined, profile.display_name);
       return;
     }
@@ -265,7 +269,7 @@ signInForm?.addEventListener('submit', async (event) => {
     if (sessionError) throw sessionError;
     let sessionUser = sessionData.session?.user;
     if (!sessionUser?.is_anonymous) {
-      const { data: anonymousData, error: anonymousError } = await client.auth.signInAnonymously({ options: { data: { display_name: displayName, username } } });
+      const { data: anonymousData, error: anonymousError } = await client.auth.signInAnonymously();
       if (anonymousError) throw anonymousError;
       sessionUser = anonymousData.user ?? undefined;
     }

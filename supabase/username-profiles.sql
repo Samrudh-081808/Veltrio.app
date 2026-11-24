@@ -9,21 +9,22 @@ create table if not exists public.veltrio_profiles (
   user_id uuid primary key references auth.users (id) on delete cascade,
   username text not null unique,
   display_name text not null check (char_length(display_name) between 1 and 40),
-  secret_hash text,
-  created_at timestamptz not null default now()
+  secret_hash text
 );
 
 alter table public.veltrio_profiles add column if not exists secret_hash text;
+alter table public.veltrio_profiles drop column if exists created_at;
 alter table public.veltrio_profiles enable row level security;
 revoke all on public.veltrio_profiles from anon, authenticated;
-grant select (user_id, username, display_name, created_at)
+grant select (user_id, username, display_name)
   on public.veltrio_profiles to authenticated;
 
 create table if not exists public.veltrio_profile_sessions (
   owner_user_id uuid not null references auth.users (id) on delete cascade,
-  session_user_id uuid primary key references auth.users (id) on delete cascade,
-  created_at timestamptz not null default now()
+  session_user_id uuid primary key references auth.users (id) on delete cascade
 );
+
+alter table public.veltrio_profile_sessions drop column if exists created_at;
 
 alter table public.veltrio_profile_sessions enable row level security;
 revoke all on public.veltrio_profile_sessions from anon, authenticated;

@@ -10,19 +10,22 @@ import { renderYearView } from '../components/views/YearView';
 import type { YearSelection } from '../components/views/YearView';
 import { renderInsightsView } from '../components/views/InsightsView';
 import type { Period } from '../components/views/InsightsView';
-import { renderMilestonesView } from '../components/views/MilestonesView';
 import { renderSettingsPanel } from '../components/shell/SettingsPanel';
 import { mountTooltipLayer } from '../components/ui/Tooltip';
 import { mountSmoothCursor } from '../components/ui/SmoothCursor';
 import { mountNumberTickers } from '../components/ui/NumberTicker';
 import { defaultPreferences, downloadBackup, inspectAppData, loadAppData, saveAppData } from '../features/habits/habit-storage';
-import type { AppDataCheck, AppPreferences, HabitAppData } from '../features/habits/habit-storage';
+import type { AppDataCheck, AppPreferences, Goal, GoalSubStep, HabitAppData } from '../features/habits/habit-storage';
+import { renderGoalsView } from '../components/views/GoalsView';
+import { goalSteps, mountLongTermRoadmap, refreshLongTermBranches, renderStepDateCalendar, renderStepDatePicker, SAMPLE_LONG_TERM_GOALS, USE_SAMPLE_GOALS } from '../components/views/LongTermGoalsRoadmap';
+import type { RoadmapState } from '../components/views/LongTermGoalsRoadmap';
+import { seedDemoGoalsIfEmpty } from '../data/demo-goal-seeds';
 import { removeAccountAvatar, uploadAccountAvatar } from '../supabase/client';
 import type { Habit, HabitType, TimeOfDay, Weekday } from '../features/habits/habit-types';
 
-export type AppView = 'today' | 'habits' | 'year' | 'insights' | 'milestones';
+export type AppView = 'today' | 'habits' | 'year' | 'insights' | 'goals';
 
-export function renderApp(root: HTMLElement, accountData?: HabitAppData, accountEmail?: string, accountUserId?: string): void {
+export function renderApp(root: HTMLElement, accountData?: HabitAppData, accountEmail?: string, accountUserId?: string, isDemo = false): void {
   const hideTooltip = mountTooltipLayer(root);
   const smoothCursor = mountSmoothCursor();
   let activeView: AppView = 'today';
@@ -31,6 +34,35 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
   let habits: Habit[] = savedData.habits.map(migrateHabitSettingsHistory);
   let logs: HabitLog = savedData.logs;
   let completionTimes = savedData.completionTimes ?? {};
+  let goals: Goal[] = savedData.goals ?? [];
+  if (isDemo) goals = seedDemoGoalsIfEmpty(goals);
+  else if (USE_SAMPLE_GOALS && !goals.some((goal) => goal.type === 'long-term')) goals = [...goals, ...SAMPLE_LONG_TERM_GOALS.map((goal) => structuredClone(goal))];
+  const pendingQuickGoalMoves = new Set<string>();
+  const quickGoalMoveTimers = new Map<string, number>();
+  let selectedGoalId: string | null = null;
+  let goalEditorOpen = false;
+  let quickGoalArrivalId: string | null = null;
+  let quickGoalArrivalTimer: number | undefined;
+  let goalMenuId: string | null = null;
+  let goalDetailsId: string | null = null;
+  const roadmapState: RoadmapState = { expandedId: null, activeStepId: null, moreOpenId: null };
+  let managingMilestoneId: string | null = null;
+  let roadmapManagerOrigin: { left: number; top: number; width: number; height: number } | null = null;
+  let roadmapHoverSuppressedFor: string | null = null;
+  let roadmapHoverLeaveTimer: number | undefined;
+  let roadmapDrag: { pointerId: number; startX: number; scrollLeft: number; moved: boolean } | null = null;
+  let focusDurationMinutes = 25;
+  let focusRemainingSeconds = 25 * 60;
+  let focusTimerRunning = false;
+  let focusTimerInterval: number | undefined;
+  let focusColorPickerOpen = false;
+  let roadmapScrollLeft = 0;
+  let roadmapWasDragged = false;
+  let roadmapResizeObserver: ResizeObserver | undefined;
+  let roadmapReplayTimer: number | undefined;
+  let goalCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let goalCalendarSelectedDate = new Date();
+  let activeGoalType: 'quick' | 'long-term' = 'quick';
   let preferences: AppPreferences = savedData.preferences;
   let toastMessage = '';
   let undoAction: { habitId: string; date: DateKey; previousValue?: number; previousCompletedAt?: string; perfect: boolean } | null = null;
@@ -60,15 +92,35 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
   let profileMenuOpen = false;
   let pendingConfirmation: { title: string; message: string; confirmLabel: string; notice: boolean; checks?: AppDataCheck[]; resolve: (confirmed: boolean) => void } | null = null;
 
+  const syncFocusFullscreenButton = (): void => {
+    const widget = root.querySelector<HTMLElement>('.goal-focus-widget');
+    const button = root.querySelector<HTMLButtonElement>('[data-focus-fullscreen]');
+    if (!widget || !button) return;
+    const isFullscreen = document.fullscreenElement === widget;
+    const label = isFullscreen ? 'Exit fullscreen focus timer' : 'Enter fullscreen focus timer';
+    button.setAttribute('aria-label', label);
+    button.title = isFullscreen ? 'Exit fullscreen' : 'Fullscreen';
+    button.innerHTML = isFullscreen
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/></svg>';
+  };
+  document.addEventListener('fullscreenchange', syncFocusFullscreenButton);
+
   const draw = (): void => {
     hideTooltip();
+    roadmapResizeObserver?.disconnect();
+    roadmapResizeObserver = undefined;
+    const managerAlreadyOpen = Boolean(managingMilestoneId && root.querySelector('[data-road-manager]'));
+    const previousRoadScroll = root.querySelector<HTMLElement>('[data-road-scroll]')?.scrollLeft;
+    const previousRoadCentered = root.querySelector<HTMLElement>('[data-road-scroll]')?.dataset.roadCentered === 'true';
+    if (previousRoadScroll !== undefined) roadmapScrollLeft = previousRoadScroll;
     const scrollPositions = Array.from(
       root.querySelectorAll<HTMLElement>('.habit-grid, .habit-list, .milestones-list, .habit-editor-dialog, .habit-editor-panel--modal, .settings-popover'),
       (element) => element.scrollTop,
     );
     const previousDoneState = new Map(
-      Array.from(root.querySelectorAll<HTMLElement>('.habit-card[data-habit-card]'), (card) => [
-        card.dataset.habitCard ?? '', card.classList.contains('is-done'),
+      Array.from(root.querySelectorAll<HTMLElement>('.habit-card[data-habit-card], .goal-habit-card[data-goal-card]'), (card) => [
+        card.dataset.habitCard ?? card.dataset.goalCard ?? '', card.classList.contains('is-done'),
       ]),
     );
     const previousProgressState = new Map(
@@ -76,7 +128,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
         card.dataset.habitCard ?? '', Number(card.dataset.progress ?? 0),
       ]),
     );
-    saveAppData({ version: 1, habits, logs, preferences, completionTimes });
+    saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
     root.innerHTML = `
       <div class="app-frame">
         ${renderHeader(activeView, preferences.name, preferences.avatarUrl, accountEmail, accountUserId, profileMenuOpen)}
@@ -90,7 +142,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
                   ? renderYearView(habits, logs, selectedDate, yearFilterId, revealDay, replayTimer !== undefined, yearSelection, yearSelectorOpen)
                   : activeView === 'insights'
                     ? renderInsightsView(habits, logs, selectedDate, insightsPeriod, insightsFilterId)
-                    : renderMilestonesView(habits, logs, selectedDate)}
+                    : renderGoalsView(goals, selectedGoalId, activeGoalType, goalEditorOpen, goalMenuId, goalDetailsId, focusDurationMinutes, focusRemainingSeconds, focusTimerRunning, goalCalendarMonth, goalCalendarSelectedDate, preferences.focusTimerColor ?? '#36d6aa', focusColorPickerOpen, pendingQuickGoalMoves, managingMilestoneId, quickGoalArrivalId)}
           </section>
         </main>
         ${habitModalOpen ? renderHabitsView(habits, logs, selectedDate, null, habitDraft, true, true, habitModalOpeningAnimation) : ''}
@@ -99,7 +151,24 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
         ${pendingConfirmation ? `<div class="veltrio-dialog-backdrop" data-confirm-backdrop><section class="veltrio-confirm-dialog" role="${pendingConfirmation.notice ? 'dialog' : 'alertdialog'}" aria-modal="true" aria-labelledby="veltrio-confirm-title" aria-describedby="veltrio-confirm-message"><span class="eyebrow">VELTRIO</span><h2 id="veltrio-confirm-title">${escapeHtml(pendingConfirmation.title)}</h2><p id="veltrio-confirm-message">${escapeHtml(pendingConfirmation.message)}</p>${pendingConfirmation.checks?.length ? `<ul class="veltrio-import-checks" aria-label="Backup compatibility checks">${pendingConfirmation.checks.map((check) => `<li class="is-${check.state}"><span class="import-check-mark" aria-hidden="true">${check.state === 'passed' ? '✓' : check.state === 'warning' ? '!' : '×'}</span><span><strong>${escapeHtml(check.label)}</strong><small>${escapeHtml(check.detail)}</small></span></li>`).join('')}</ul>` : ''}<div class="veltrio-confirm-actions">${pendingConfirmation.notice ? '' : '<button class="soft-button" type="button" data-confirm-cancel>Cancel</button>'}<button class="${pendingConfirmation.notice ? 'empty-state-cta' : 'confirm-danger-button'}" type="button" data-confirm-accept>${escapeHtml(pendingConfirmation.confirmLabel)}</button></div></section></div>` : ''}
       </div>
     `;
+    if (managerAlreadyOpen) root.querySelector<HTMLElement>('[data-road-manager-backdrop]')?.classList.add('is-manager-update');
     mountNumberTickers(root);
+    if (activeView === 'goals' && activeGoalType === 'long-term') {
+      mountLongTermRoadmap(root, goals.filter((goal) => goal.type === 'long-term'), roadmapState, roadmapScrollLeft, previousRoadCentered);
+      const scroller = root.querySelector<HTMLElement>('[data-road-scroll]');
+      if (scroller && roadmapScrollLeft > 0) scroller.scrollLeft = roadmapScrollLeft;
+    }
+    if (managingMilestoneId && roadmapManagerOrigin) {
+      const intro = root.querySelector<HTMLElement>('.roadmap-manager-intro');
+      if (intro && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const target = intro.getBoundingClientRect();
+        intro.animate([
+          { opacity: 0.25, transform: `translate(${roadmapManagerOrigin.left - target.left}px, ${roadmapManagerOrigin.top - target.top}px) scale(${Math.min(1, roadmapManagerOrigin.width / target.width)})`, transformOrigin: 'top left' },
+          { opacity: 1, transform: 'translate(0, 0) scale(1)', transformOrigin: 'top left' },
+        ], { duration: 520, easing: 'cubic-bezier(.18,.9,.25,1)' });
+      }
+      roadmapManagerOrigin = null;
+    }
     habitModalOpeningAnimation = false;
     if (toastTimer !== undefined) window.clearTimeout(toastTimer);
     toastTimer = undefined;
@@ -118,7 +187,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
         element.style.removeProperty('scroll-behavior');
       });
 
-    root.querySelectorAll<HTMLElement>('.habit-card[data-habit-card]').forEach((card) => {
+    root.querySelectorAll<HTMLElement>('.habit-card[data-habit-card], .goal-habit-card[data-goal-card]').forEach((card) => {
       const id = card.dataset.habitCard ?? '';
       const previousProgress = previousProgressState.get(id);
       const nextProgress = Number(card.dataset.progress ?? 0);
@@ -130,7 +199,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
           { duration: 250, easing: 'ease-out' },
         );
       }
-      const previous = previousDoneState.get(card.dataset.habitCard ?? '');
+      const previous = previousDoneState.get(card.dataset.habitCard ?? card.dataset.goalCard ?? '');
       if (previous === false && card.classList.contains('is-done')) {
         if (card.classList.contains('habit-card--count')) {
           card.classList.add('is-quantity-completing');
@@ -158,11 +227,578 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
       });
     });
 
+    const animateQuickGoalReorder = (beforeDraw?: () => void): void => {
+      const first = new Map(Array.from(root.querySelectorAll<HTMLElement>('.goal-habit-card[data-goal-card]'), (card) => [card.dataset.goalCard ?? '', card.getBoundingClientRect()]));
+      beforeDraw?.();
+      draw();
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      root.querySelectorAll<HTMLElement>('.goal-habit-card[data-goal-card]').forEach((card) => {
+        const before = first.get(card.dataset.goalCard ?? '');
+        if (!before) return;
+        const after = card.getBoundingClientRect();
+        const dx = before.left - after.left;
+        const dy = before.top - after.top;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        card.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+          { duration: 660, easing: 'cubic-bezier(.22,.61,.36,1)' },
+        );
+      });
+    };
+
     root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button) => {
       button.addEventListener('click', () => {
         const nextView = button.dataset.view as AppView | undefined;
         if (nextView) switchView(nextView);
       });
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-goal-type]').forEach((button) => button.addEventListener('click', () => {
+      activeGoalType = button.dataset.goalType === 'long-term' ? 'long-term' : 'quick';
+      selectedGoalId = goals.find((goal) => goal.type === activeGoalType)?.id ?? null;
+      goalEditorOpen = false;
+      roadmapState.expandedId = null;
+      roadmapState.activeStepId = null;
+      roadmapState.moreOpenId = null;
+      draw();
+    }));
+    const roadmapScroller = root.querySelector<HTMLElement>('[data-road-scroll]');
+    roadmapScroller?.addEventListener('scroll', () => { roadmapScrollLeft = roadmapScroller.scrollLeft; }, { passive: true });
+    roadmapScroller?.addEventListener('wheel', (event) => {
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      if (event.shiftKey && event.deltaY) {
+        event.preventDefault();
+        roadmapScroller.scrollLeft += event.deltaY;
+        roadmapScrollLeft = roadmapScroller.scrollLeft;
+      }
+    }, { passive: false });
+    roadmapScroller?.addEventListener('pointerdown', (event) => {
+      const target = event.target as HTMLElement;
+      if (target.closest('button, input, form, label')) return;
+      roadmapDrag = { pointerId: event.pointerId, startX: event.clientX, scrollLeft: roadmapScroller.scrollLeft, moved: false };
+      roadmapScroller.setPointerCapture(event.pointerId);
+    });
+    roadmapScroller?.addEventListener('pointermove', (event) => {
+      if (!roadmapDrag || roadmapDrag.pointerId !== event.pointerId) return;
+      const delta = event.clientX - roadmapDrag.startX;
+      if (Math.abs(delta) > 4) roadmapDrag.moved = true;
+      roadmapScroller.scrollLeft = roadmapDrag.scrollLeft - delta;
+      roadmapScrollLeft = roadmapScroller.scrollLeft;
+    });
+    roadmapScroller?.addEventListener('pointerup', () => {
+      roadmapWasDragged = Boolean(roadmapDrag?.moved);
+      roadmapDrag = null;
+      if (roadmapWasDragged) window.setTimeout(() => { roadmapWasDragged = false; }, 0);
+    });
+    roadmapScroller?.addEventListener('pointercancel', () => { roadmapDrag = null; });
+    const roadmapMarkers = root.querySelector<HTMLElement>('[data-road-markers]');
+    const roadmapPanel = root.querySelector<HTMLElement>('.roadmap-panel');
+    roadmapPanel?.addEventListener('pointerover', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      target?.closest<HTMLButtonElement>('.roadmap-step-date-trigger')?.classList.add('is-pointer-hover');
+    });
+    roadmapPanel?.addEventListener('pointerout', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const trigger = target?.closest<HTMLButtonElement>('.roadmap-step-date-trigger');
+      const related = event.relatedTarget instanceof Element ? event.relatedTarget : null;
+      if (trigger && !trigger.contains(related)) trigger.classList.remove('is-pointer-hover');
+    });
+    roadmapPanel?.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const button = target?.closest<HTMLButtonElement>('[data-road-date-open], [data-road-date-nav], [data-road-date-choice], [data-road-date-clear]');
+      if (!button) {
+        if (!target?.closest('.roadmap-step-date-calendar')) {
+          roadmapPanel.querySelectorAll<HTMLElement>('[data-road-date-calendar]:not([hidden])').forEach((calendar) => {
+            calendar.hidden = true;
+            const picker = calendar.closest<HTMLElement>('[data-road-date-picker]');
+            picker?.classList.remove('opens-above');
+            picker?.querySelector<HTMLButtonElement>('[data-road-date-open]')?.setAttribute('aria-expanded', 'false');
+          });
+        }
+        return;
+      }
+      event.stopPropagation();
+      const picker = button.closest<HTMLElement>('[data-road-date-picker]');
+      const calendar = picker?.querySelector<HTMLElement>('[data-road-date-calendar]');
+      const valueInput = picker?.querySelector<HTMLInputElement>('[data-road-date-value]');
+      if (!picker || !calendar || !valueInput) return;
+      if (button.hasAttribute('data-road-date-open')) {
+        roadmapPanel.querySelectorAll<HTMLElement>('[data-road-date-calendar]').forEach((other) => {
+          if (other !== calendar) {
+            other.hidden = true;
+            const otherPicker = other.closest<HTMLElement>('[data-road-date-picker]');
+            otherPicker?.classList.remove('opens-above');
+            otherPicker?.querySelector<HTMLButtonElement>('[data-road-date-open]')?.setAttribute('aria-expanded', 'false');
+          }
+        });
+        calendar.hidden = !calendar.hidden;
+        const rect = button.getBoundingClientRect();
+        picker.classList.toggle('opens-above', rect.bottom + 300 > window.innerHeight);
+        picker.querySelector<HTMLButtonElement>('[data-road-date-open]')?.setAttribute('aria-expanded', String(!calendar.hidden));
+        return;
+      }
+      if (button.hasAttribute('data-road-date-nav')) {
+        const [year, month] = (calendar.dataset.calendarMonth ?? '').split('-').map(Number);
+        const next = new Date(year, month - 1 + Number(button.dataset.roadDateNav), 1);
+        const nextYear = next.getFullYear();
+        const nextMonth = next.getMonth();
+        calendar.dataset.calendarMonth = `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}`;
+        calendar.innerHTML = renderStepDateCalendar(nextYear, nextMonth, valueInput.value || undefined);
+        return;
+      }
+      const selectedDate = button.hasAttribute('data-road-date-clear') ? '' : button.dataset.roadDateChoice ?? '';
+      valueInput.value = selectedDate;
+      picker.classList.toggle('has-date', Boolean(selectedDate));
+      const trigger = picker.querySelector<HTMLButtonElement>('[data-road-date-open]');
+      const dateLabel = selectedDate
+        ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${selectedDate}T00:00:00Z`))
+        : 'Set date';
+      trigger?.setAttribute('title', dateLabel);
+      trigger?.setAttribute('aria-label', `${selectedDate ? 'Change' : 'Set'} target date for ${picker.dataset.roadDateKind === 'milestone' ? 'milestone' : 'step'}`);
+      const milestoneDateLabel = picker.dataset.roadDateKind === 'milestone'
+        ? roadmapPanel.querySelector<HTMLElement>('[data-road-target-date-display]')
+        : null;
+      if (milestoneDateLabel) milestoneDateLabel.textContent = selectedDate ? dateLabel : 'No target date';
+      calendar.hidden = true;
+      picker.classList.remove('opens-above');
+      trigger?.setAttribute('aria-expanded', 'false');
+      trigger?.blur();
+    });
+    root.querySelector<HTMLButtonElement>('[data-road-replay]')?.addEventListener('click', () => {
+      const panel = root.querySelector<HTMLElement>('.roadmap-panel');
+      if (!panel) return;
+      if (roadmapReplayTimer !== undefined) window.clearTimeout(roadmapReplayTimer);
+      panel.classList.remove('is-replaying');
+      void panel.offsetWidth;
+      panel.classList.add('is-replaying');
+      roadmapReplayTimer = window.setTimeout(() => {
+        panel.classList.remove('is-replaying');
+        roadmapReplayTimer = undefined;
+      }, 2300);
+    });
+    roadmapMarkers?.addEventListener('pointerover', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const milestone = target?.closest<HTMLElement>('[data-road-milestone]');
+      const id = milestone?.dataset.roadMilestone;
+      if (!id) return;
+      if (roadmapHoverLeaveTimer !== undefined) {
+        window.clearTimeout(roadmapHoverLeaveTimer);
+        roadmapHoverLeaveTimer = undefined;
+      }
+      if (roadmapHoverSuppressedFor === id || roadmapState.expandedId === id) return;
+      roadmapState.expandedId = id;
+      roadmapState.activeStepId = null;
+      roadmapState.moreOpenId = null;
+      refreshLongTermBranches(root, goals.filter((goal) => goal.type === 'long-term'), roadmapState);
+    });
+    roadmapMarkers?.addEventListener('pointerout', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const milestone = target?.closest<HTMLElement>('[data-road-milestone]');
+      if (!milestone) return;
+      if (milestone.dataset.roadMilestone === roadmapHoverSuppressedFor) roadmapHoverSuppressedFor = null;
+      if (milestone.dataset.roadMilestone !== roadmapState.expandedId) return;
+      const related = event.relatedTarget instanceof Element ? event.relatedTarget : null;
+      if ((related && milestone.contains(related)) || related?.closest('.roadmap-step-popover, .roadmap-more-popover')) return;
+      const leavingId = milestone.dataset.roadMilestone;
+      if (roadmapHoverLeaveTimer !== undefined) window.clearTimeout(roadmapHoverLeaveTimer);
+      roadmapHoverLeaveTimer = window.setTimeout(() => {
+        roadmapHoverLeaveTimer = undefined;
+        if (roadmapState.expandedId !== leavingId) return;
+        roadmapState.expandedId = null;
+        roadmapState.activeStepId = null;
+        roadmapState.moreOpenId = null;
+        const stepPopover = root.querySelector<HTMLElement>('[data-road-step-popover]');
+        const morePopover = root.querySelector<HTMLElement>('[data-road-more-popover]');
+        if (stepPopover) stepPopover.hidden = true;
+        if (morePopover) morePopover.hidden = true;
+        refreshLongTermBranches(root, goals.filter((goal) => goal.type === 'long-term'), roadmapState);
+      }, 260);
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-road-expand]').forEach((button) => button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const id = button.dataset.roadExpand ?? null;
+      if (!id) return;
+      if (roadmapHoverLeaveTimer !== undefined) window.clearTimeout(roadmapHoverLeaveTimer);
+      roadmapHoverLeaveTimer = undefined;
+      const origin = button.closest<HTMLElement>('[data-road-milestone]')?.querySelector<HTMLElement>('.roadmap-milestone-label')?.getBoundingClientRect();
+      roadmapManagerOrigin = origin ? { left: origin.left, top: origin.top, width: origin.width, height: origin.height } : null;
+      managingMilestoneId = id;
+      roadmapState.expandedId = null;
+      roadmapState.activeStepId = null;
+      roadmapState.moreOpenId = null;
+      draw();
+      root.querySelector<HTMLButtonElement>('[data-road-manager-close]')?.focus();
+    }));
+    root.querySelector<HTMLButtonElement>('[data-road-manager-close]')?.addEventListener('click', () => {
+      const closedId = managingMilestoneId;
+      managingMilestoneId = null;
+      draw();
+      if (closedId) root.querySelector<HTMLButtonElement>(`[data-road-expand="${CSS.escape(closedId)}"]`)?.focus();
+    });
+    root.querySelector<HTMLElement>('[data-road-manager-backdrop]')?.addEventListener('click', (event) => {
+      if (event.target !== event.currentTarget) return;
+      const closedId = managingMilestoneId;
+      managingMilestoneId = null;
+      draw();
+      if (closedId) root.querySelector<HTMLButtonElement>(`[data-road-expand="${CSS.escape(closedId)}"]`)?.focus();
+    });
+    root.querySelector<HTMLElement>('[data-road-manager]')?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const closedId = managingMilestoneId;
+      managingMilestoneId = null;
+      draw();
+      if (closedId) root.querySelector<HTMLButtonElement>(`[data-road-expand="${CSS.escape(closedId)}"]`)?.focus();
+    });
+    root.querySelector<HTMLButtonElement>('[data-road-manager-edit]')?.addEventListener('click', () => {
+      const form = root.querySelector<HTMLFormElement>('[data-road-manager-form]');
+      const view = root.querySelector<HTMLElement>('.roadmap-manager-readonly');
+      if (!form || !view) return;
+      form.hidden = false;
+      view.hidden = true;
+      form.querySelector<HTMLInputElement>('[name="title"]')?.focus();
+    });
+    root.querySelector<HTMLButtonElement>('[data-road-manager-cancel]')?.addEventListener('click', () => {
+      draw();
+    });
+    root.querySelector<HTMLFormElement>('[data-road-manager-form]')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const form = event.currentTarget as HTMLFormElement;
+      const goal = goals.find((item) => item.id === form.closest<HTMLElement>('[data-road-manager]')?.dataset.goalId);
+      if (!goal) return;
+      const fields = new FormData(form);
+      const title = String(fields.get('title') ?? '').trim();
+      if (!title) return;
+      const wasCompleted = goal.completed;
+      goal.title = title;
+      const targetDate = String(fields.get('targetDate') ?? '');
+      if (targetDate) goal.targetDate = targetDate;
+      else delete goal.targetDate;
+      const existingSteps = goalSteps(goal);
+      goal.subSteps = Array.from(form.querySelectorAll<HTMLInputElement>('input[name^="step:"]')).map((input) => {
+        const stepId = input.name.slice('step:'.length);
+        const existing = existingSteps.find((step) => step.id === stepId);
+        const step: GoalSubStep = { ...(existing ?? { id: stepId, title: '', completed: false }), title: input.value.trim() || existing?.title || 'New step' };
+        const targetDate = String(fields.get(`stepDate:${stepId}`) ?? existing?.targetDate ?? '');
+        if (targetDate) step.targetDate = targetDate;
+        else delete step.targetDate;
+        return step;
+      });
+      goal.progressTarget = goal.subSteps.length || 1;
+      goal.progress = goal.subSteps.filter((step) => step.completed).length;
+      goal.completed = goal.subSteps.length ? goal.progress >= goal.progressTarget : wasCompleted;
+      if (!goal.completed) delete goal.completedAt;
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
+      draw();
+    });
+    root.querySelector<HTMLButtonElement>('[data-road-manager-add-step]')?.addEventListener('click', () => {
+      const goal = goals.find((item) => item.id === managingMilestoneId);
+      if (!goal) return;
+      const form = root.querySelector<HTMLFormElement>('[data-road-manager-form]');
+      const list = form?.querySelector<HTMLElement>('.roadmap-manager-step-list');
+      if (!form || !list) return;
+      const count = form.querySelectorAll<HTMLInputElement>('input[name^="step:"]').length;
+      const step: GoalSubStep = { id: crypto.randomUUID(), title: `Step ${count + 1}`, completed: false };
+      const row = document.createElement('div');
+      row.className = 'roadmap-manager-step-edit';
+      row.innerHTML = `<div class="roadmap-step-title-container"><input name="step:${step.id}" maxlength="100" value="${step.title}" aria-label="Step name">${renderStepDatePicker(goal.id, step)}</div><button type="button" data-road-manager-remove-step="${step.id}" aria-label="Remove ${step.title}">×</button>`;
+      list.append(row);
+      row.querySelector<HTMLInputElement>('input[name^="step:"]')?.focus();
+    });
+    root.querySelector<HTMLFormElement>('[data-road-manager-form]')?.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-road-manager-remove-step]') : null;
+      if (!target) return;
+      event.preventDefault();
+      event.stopPropagation();
+      target.closest('.roadmap-manager-step-edit')?.remove();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-road-manager-toggle-step]').forEach((button) => button.addEventListener('click', () => {
+      const goal = goals.find((item) => item.id === managingMilestoneId);
+      if (!goal) return;
+      goal.subSteps = goalSteps(goal).map((step) => step.id === button.dataset.roadManagerToggleStep ? { ...step, completed: !step.completed } : { ...step });
+      goal.progressTarget = goal.subSteps.length || 1;
+      goal.progress = goal.subSteps.filter((step) => step.completed).length;
+      goal.completed = goal.subSteps.length > 0 && goal.progress >= goal.progressTarget;
+      if (goal.completed) goal.completedAt = new Date().toISOString();
+      else delete goal.completedAt;
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
+      draw();
+    }));
+    roadmapMarkers?.addEventListener('click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-road-step]') : null;
+      if (!button) return;
+      event.stopPropagation();
+      const goal = goals.find((item) => item.id === button.dataset.roadGoal);
+      const step = goal && goalSteps(goal).find((item) => item.id === button.dataset.roadStep);
+      if (!goal || !step) return;
+      goal.subSteps = goalSteps(goal).map((item) => item.id === step.id ? { ...item, completed: !item.completed } : { ...item });
+      goal.progressTarget = goal.subSteps.length || 1;
+      goal.progress = goal.subSteps.filter((item) => item.completed).length;
+      goal.completed = goal.subSteps.length > 0 && goal.progress >= goal.progressTarget;
+      if (goal.completed) goal.completedAt = new Date().toISOString();
+      else delete goal.completedAt;
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
+      draw();
+    });
+    roadmapMarkers?.addEventListener('click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-road-more]') : null;
+      if (!button) return;
+      event.stopPropagation();
+      const goal = goals.find((item) => item.id === button.dataset.roadMore);
+      const popover = root.querySelector<HTMLElement>('[data-road-more-popover]');
+      if (!goal || !popover) return;
+      if (roadmapState.moreOpenId === goal.id && !popover.hidden) {
+        roadmapState.moreOpenId = null;
+        popover.hidden = true;
+        return;
+      }
+      const steps = goalSteps(goal).slice(6);
+      popover.hidden = false;
+      popover.innerHTML = `<strong>More steps</strong>${steps.map((step) => `<div><span>${escapeHtml(step.title)}</span><small>${step.completed ? 'Done' : 'To do'}</small></div>`).join('')}`;
+      const overlayBounds = root.querySelector<HTMLElement>('[data-road-markers]')?.getBoundingClientRect();
+      const buttonBounds = button.getBoundingClientRect();
+      popover.style.left = `${Math.max(12, buttonBounds.left - (overlayBounds?.left ?? 0))}px`;
+      popover.style.top = `${Math.max(12, buttonBounds.top - (overlayBounds?.top ?? 0) + 24)}px`;
+      roadmapState.moreOpenId = goal.id;
+    });
+    roadmapMarkers?.addEventListener('click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-road-empty-goal]') : null;
+      if (!button) return;
+      event.stopPropagation();
+      const goal = goals.find((item) => item.id === button.dataset.roadEmptyGoal);
+      const popover = root.querySelector<HTMLElement>('[data-road-step-popover]');
+      const overlayBounds = root.querySelector<HTMLElement>('[data-road-markers]')?.getBoundingClientRect();
+      if (!goal || !popover) return;
+      const bounds = button.getBoundingClientRect();
+      popover.hidden = false;
+      popover.style.left = `${Math.max(12, bounds.left - (overlayBounds?.left ?? 0) + 16)}px`;
+      popover.style.top = `${Math.max(12, bounds.top - (overlayBounds?.top ?? 0) + 18)}px`;
+      popover.innerHTML = `<strong>${escapeHtml(goal.title)}</strong><small>${goal.targetDate ? escapeHtml(new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${goal.targetDate}T00:00:00Z`))) : 'No target date'} · ${goal.completed ? 'Done' : 'Not done'}</small><button type="button" data-road-goal-toggle>${goal.completed ? 'Mark not done' : 'Mark done'}</button>`;
+      popover.querySelector<HTMLButtonElement>('[data-road-goal-toggle]')?.addEventListener('click', () => {
+        goal.completed = !goal.completed;
+        goal.completedAt = goal.completed ? new Date().toISOString() : undefined;
+        saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
+        roadmapState.activeStepId = null;
+        draw();
+      });
+    });
+    root.querySelector<HTMLButtonElement>('[data-road-create]')?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const form = root.querySelector<HTMLFormElement>('[data-road-create-form]');
+      if (!form) return;
+      form.hidden = !form.hidden;
+      root.querySelector<HTMLButtonElement>('[data-road-create]')?.setAttribute('aria-expanded', String(!form.hidden));
+      if (!form.hidden) form.querySelector<HTMLInputElement>('[name="title"]')?.focus();
+    });
+    root.querySelector<HTMLButtonElement>('[data-road-create-cancel]')?.addEventListener('click', () => {
+      const form = root.querySelector<HTMLFormElement>('[data-road-create-form]');
+      if (form) form.hidden = true;
+      root.querySelector<HTMLButtonElement>('[data-road-create]')?.setAttribute('aria-expanded', 'false');
+    });
+    root.querySelector<HTMLFormElement>('[data-road-create-form]')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const form = event.currentTarget as HTMLFormElement;
+      const fields = new FormData(form);
+      const title = String(fields.get('title') ?? '').trim();
+      if (!title) return;
+      const targetDate = String(fields.get('targetDate') ?? '');
+      const goal: Goal = { id: crypto.randomUUID(), title, description: '', type: 'long-term', completed: false, createdOn: TODAY, progress: 0, progressTarget: 1, ...(targetDate ? { targetDate } : {}) };
+      goals.push(goal);
+      selectedGoalId = goal.id;
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
+      roadmapScrollLeft = Math.max(0, root.querySelector<HTMLElement>('[data-road-scroll]')?.scrollLeft ?? 0);
+      form.hidden = true;
+      draw();
+    });
+    roadmapScroller?.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement;
+      if (target.closest('button, form, input')) return;
+      if (roadmapWasDragged) return;
+      roadmapState.expandedId = null;
+      roadmapHoverSuppressedFor = null;
+      roadmapState.activeStepId = null;
+      roadmapState.moreOpenId = null;
+      root.querySelectorAll<HTMLElement>('.roadmap-milestone.is-expanded').forEach((milestone) => milestone.classList.remove('is-expanded'));
+      root.querySelectorAll<HTMLButtonElement>('[data-road-expand]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
+      root.querySelectorAll<HTMLElement>('[data-road-branches]').forEach((layer) => { layer.innerHTML = ''; });
+      const stepPopover = root.querySelector<HTMLElement>('[data-road-step-popover]');
+      const morePopover = root.querySelector<HTMLElement>('[data-road-more-popover]');
+      if (stepPopover) stepPopover.hidden = true;
+      if (morePopover) morePopover.hidden = true;
+    });
+    const roadmapGrid = root.querySelector<HTMLElement>('[data-road-markers]');
+    roadmapGrid?.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        if (roadmapState.expandedId || roadmapState.activeStepId || roadmapState.moreOpenId) {
+          roadmapHoverSuppressedFor = roadmapState.expandedId;
+          roadmapState.expandedId = null;
+          roadmapState.activeStepId = null;
+          roadmapState.moreOpenId = null;
+          draw();
+        }
+        return;
+      }
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      const current = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-road-expand]');
+      if (!current) return;
+      const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-road-expand]'));
+      const index = buttons.indexOf(current) + (event.key === 'ArrowLeft' ? -1 : 1);
+      if (buttons[index]) { event.preventDefault(); buttons[index].focus(); }
+    });
+    roadmapResizeObserver = new ResizeObserver(() => {
+      const existing = root.querySelector<HTMLElement>('[data-road-scroll]');
+      if (!existing || activeView !== 'goals' || activeGoalType !== 'long-term') return;
+      roadmapScrollLeft = existing.scrollLeft;
+      mountLongTermRoadmap(root, goals.filter((goal) => goal.type === 'long-term'), roadmapState, roadmapScrollLeft, true);
+    });
+    const resizeTarget = root.querySelector<HTMLElement>('[data-road-scroll]');
+    if (resizeTarget) roadmapResizeObserver.observe(resizeTarget);
+    root.querySelector<HTMLButtonElement>('[data-focus-fullscreen]')?.addEventListener('click', async (event) => {
+      const button = event.currentTarget as HTMLButtonElement;
+      const widget = button.closest<HTMLElement>('.goal-focus-widget');
+      if (!widget) return;
+      try {
+        if (document.fullscreenElement === widget) await document.exitFullscreen();
+        else await widget.requestFullscreen();
+      } catch {
+        button.title = 'Fullscreen is unavailable';
+      }
+    });
+    root.querySelector<HTMLButtonElement>('[data-focus-fullscreen-close]')?.addEventListener('click', async () => {
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+    });
+    root.querySelector<HTMLButtonElement>('[data-focus-color-edit]')?.addEventListener('click', () => {
+      focusColorPickerOpen = !focusColorPickerOpen;
+      draw();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-focus-color]').forEach((button) => button.addEventListener('click', () => {
+      preferences.focusTimerColor = button.dataset.focusColor ?? '#36d6aa';
+      focusColorPickerOpen = true;
+      draw();
+      root.querySelector<HTMLButtonElement>('[data-focus-color-edit]')?.focus();
+    }));
+    root.querySelector<HTMLInputElement>('[data-focus-color-custom]')?.addEventListener('input', (event) => {
+      preferences.focusTimerColor = (event.currentTarget as HTMLInputElement).value;
+      const widget = root.querySelector<HTMLElement>('.goal-focus-widget');
+      widget?.style.setProperty('--focus-color', preferences.focusTimerColor);
+      root.querySelector<SVGCircleElement>('[data-focus-ring]')?.style.setProperty('stroke', preferences.focusTimerColor);
+      root.querySelector<HTMLButtonElement>('.goal-focus-toggle')?.style.setProperty('background', preferences.focusTimerColor);
+      root.querySelector<HTMLInputElement>('[data-focus-color-custom]')?.setAttribute('value', preferences.focusTimerColor);
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
+    });
+    root.querySelector<HTMLButtonElement>('[data-focus-toggle]')?.addEventListener('click', () => {
+      if (focusTimerRunning) {
+        focusTimerRunning = false;
+        if (focusTimerInterval !== undefined) window.clearInterval(focusTimerInterval);
+        focusTimerInterval = undefined;
+        const toggle = root.querySelector<HTMLButtonElement>('[data-focus-toggle]');
+        toggle?.setAttribute('aria-label', 'Start focus timer');
+        if (toggle) toggle.textContent = 'Start';
+        return;
+      }
+      if (focusRemainingSeconds <= 0) focusRemainingSeconds = focusDurationMinutes * 60;
+      focusTimerRunning = true;
+      const startToggle = root.querySelector<HTMLButtonElement>('[data-focus-toggle]');
+      startToggle?.setAttribute('aria-label', 'Pause focus timer');
+      if (startToggle) startToggle.textContent = 'Pause';
+      focusTimerInterval = window.setInterval(() => {
+        focusRemainingSeconds = Math.max(0, focusRemainingSeconds - 1);
+        const time = root.querySelector<HTMLElement>('[data-focus-time]');
+        const ring = root.querySelector<SVGCircleElement>('[data-focus-ring]');
+        const toggle = root.querySelector<HTMLButtonElement>('[data-focus-toggle]');
+        const reset = root.querySelector<HTMLButtonElement>('[data-focus-reset]');
+        const total = focusDurationMinutes * 60;
+        const circumference = 2 * Math.PI * 48;
+        const elapsedRatio = 1 - focusRemainingSeconds / total;
+        if (time) time.textContent = `${String(Math.floor(focusRemainingSeconds / 60)).padStart(2, '0')}:${String(focusRemainingSeconds % 60).padStart(2, '0')}`;
+        if (ring) {
+          ring.style.strokeDashoffset = String(circumference * (1 - focusRemainingSeconds / total));
+          ring.style.setProperty('--focus-glow-radius', `${4 + elapsedRatio * 12}px`);
+          ring.style.setProperty('--focus-glow-strength', `${Math.round(30 + elapsedRatio * 48)}%`);
+        }
+        if (reset) reset.disabled = focusRemainingSeconds === total;
+        if (focusRemainingSeconds === 0) {
+          focusTimerRunning = false;
+          if (focusTimerInterval !== undefined) window.clearInterval(focusTimerInterval);
+          focusTimerInterval = undefined;
+        }
+        if (toggle && !focusTimerRunning) {
+          toggle.textContent = 'Start';
+          toggle.setAttribute('aria-label', 'Start focus timer');
+        }
+      }, 1000);
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-focus-adjust]').forEach((button) => button.addEventListener('click', () => {
+      if (focusTimerRunning) return;
+      focusDurationMinutes = Math.max(5, Math.min(90, focusDurationMinutes + Number(button.dataset.focusAdjust)));
+      focusRemainingSeconds = focusDurationMinutes * 60;
+      const time = root.querySelector<HTMLElement>('[data-focus-time]');
+      const duration = root.querySelector<HTMLElement>('.goal-focus-adjust span');
+      const ring = root.querySelector<SVGCircleElement>('[data-focus-ring]');
+      const reset = root.querySelector<HTMLButtonElement>('[data-focus-reset]');
+      if (time) time.textContent = `${String(focusDurationMinutes).padStart(2, '0')}:00`;
+      if (duration) duration.textContent = `${focusDurationMinutes} min`;
+      if (ring) {
+        const circumference = 2 * Math.PI * 48;
+        ring.style.strokeDasharray = String(circumference);
+        ring.style.strokeDashoffset = '0';
+        ring.style.setProperty('--focus-glow-radius', '4px');
+        ring.style.setProperty('--focus-glow-strength', '30%');
+      }
+      if (reset) reset.disabled = true;
+    }));
+    root.querySelector<HTMLButtonElement>('[data-focus-reset]')?.addEventListener('click', () => {
+      focusTimerRunning = false;
+      if (focusTimerInterval !== undefined) window.clearInterval(focusTimerInterval);
+      focusTimerInterval = undefined;
+      focusRemainingSeconds = focusDurationMinutes * 60;
+      const time = root.querySelector<HTMLElement>('[data-focus-time]');
+      const toggle = root.querySelector<HTMLButtonElement>('[data-focus-toggle]');
+      const reset = root.querySelector<HTMLButtonElement>('[data-focus-reset]');
+      const ring = root.querySelector<SVGCircleElement>('[data-focus-ring]');
+      if (time) time.textContent = `${String(focusDurationMinutes).padStart(2, '0')}:00`;
+      if (toggle) {
+        toggle.textContent = 'Start';
+        toggle.setAttribute('aria-label', 'Start focus timer');
+      }
+      if (reset) reset.disabled = true;
+      if (ring) {
+        ring.style.strokeDashoffset = '0';
+        ring.style.setProperty('--focus-glow-radius', '4px');
+        ring.style.setProperty('--focus-glow-strength', '30%');
+      }
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-goal-calendar-shift]').forEach((button) => button.addEventListener('click', () => {
+      const shift = Number(button.dataset.goalCalendarShift);
+      goalCalendarMonth = new Date(goalCalendarMonth.getFullYear(), goalCalendarMonth.getMonth() + shift, 1);
+      draw();
+      root.querySelector<HTMLButtonElement>(`[data-goal-calendar-shift="${shift}"]`)?.focus();
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-goal-calendar-day]').forEach((button) => button.addEventListener('click', () => {
+      const [year, month, day] = (button.dataset.goalCalendarDay ?? '').split('-').map(Number);
+      goalCalendarSelectedDate = new Date(year, month - 1, day);
+      draw();
+      const key = button.dataset.goalCalendarDay;
+      if (key) root.querySelector<HTMLButtonElement>(`[data-goal-calendar-day="${key}"]`)?.focus();
+    }));
+    root.querySelector<HTMLElement>('.goal-calendar-grid')?.addEventListener('keydown', (event) => {
+      const keySteps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+      const step = keySteps[event.key];
+      const activeDay = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-goal-calendar-day]');
+      if (step === undefined || !activeDay) return;
+      event.preventDefault();
+      const [year, month, day] = (activeDay.dataset.goalCalendarDay ?? '').split('-').map(Number);
+      const next = new Date(year, month - 1, day + step);
+      goalCalendarSelectedDate = next;
+      goalCalendarMonth = new Date(next.getFullYear(), next.getMonth(), 1);
+      const key = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+      draw();
+      root.querySelector<HTMLButtonElement>(`[data-goal-calendar-day="${key}"]`)?.focus();
+    });
+    root.querySelector<HTMLButtonElement>('[data-goal-calendar-today]')?.addEventListener('click', () => {
+      goalCalendarSelectedDate = new Date();
+      goalCalendarMonth = new Date(goalCalendarSelectedDate.getFullYear(), goalCalendarSelectedDate.getMonth(), 1);
+      draw();
+      const key = `${goalCalendarSelectedDate.getFullYear()}-${String(goalCalendarSelectedDate.getMonth() + 1).padStart(2, '0')}-${String(goalCalendarSelectedDate.getDate()).padStart(2, '0')}`;
+      root.querySelector<HTMLButtonElement>(`[data-goal-calendar-day="${key}"]`)?.focus();
     });
 
     root.querySelector<HTMLButtonElement>('[data-settings-toggle]')?.addEventListener('click', () => { settingsOpen = !settingsOpen; profileMenuOpen = false; weekStartOpen = false; draw(); });
@@ -186,7 +822,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
       const input = event.currentTarget as HTMLInputElement;
       preferences.name = input.value.trim().slice(0, 32) || preferences.name;
       input.value = preferences.name;
-      saveAppData({ version: 1, habits, logs, preferences, completionTimes });
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
       const initial = preferences.name.trim().charAt(0).toUpperCase() || 'V';
       const profileButton = root.querySelector<HTMLButtonElement>('[data-profile-toggle]');
       const profileSummary = root.querySelector<HTMLElement>('.profile-menu-identity strong');
@@ -212,7 +848,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
       try {
         preferences.avatarUrl = await uploadAccountAvatar(accountUserId, file);
         toastMessage = 'Profile photo updated';
-        saveAppData({ version: 1, habits, logs, preferences, completionTimes });
+        saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
       } catch (error) {
         toastMessage = error instanceof Error ? error.message : 'Could not upload that photo.';
       }
@@ -224,7 +860,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
       try {
         await removeAccountAvatar(accountUserId);
         delete preferences.avatarUrl;
-        saveAppData({ version: 1, habits, logs, preferences, completionTimes });
+        saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
         toastMessage = 'Profile photo removed';
       } catch (error) {
         toastMessage = error instanceof Error ? error.message : 'Could not remove that photo.';
@@ -461,6 +1097,163 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
     }));
     root.querySelector<HTMLButtonElement>('[data-clear-insight]')?.addEventListener('click', () => { insightsFilterId = null; draw(); });
 
+    root.querySelectorAll<HTMLButtonElement>('[data-goal-select]').forEach((button) => button.addEventListener('click', () => {
+      selectedGoalId = button.dataset.goalSelect ?? null;
+      goalEditorOpen = false;
+      draw();
+    }));
+    root.querySelectorAll<HTMLSelectElement>('[data-goal-color]').forEach((input) => input.addEventListener('change', () => {
+      const goal = goals.find((item) => item.id === input.dataset.goalColor);
+      if (!goal) return;
+      goal.color = input.value;
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
+      draw();
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-goal-new]').forEach((button) => button.addEventListener('click', () => {
+      const type = activeGoalType;
+      const goal: Goal = { id: crypto.randomUUID(), title: '', description: '', type, completed: false, createdOn: TODAY, progress: 0, progressTarget: 1, color: '#b7f33a' };
+      if (type === 'quick') goals.unshift(goal);
+      else goals.push(goal);
+      selectedGoalId = goal.id;
+      goalEditorOpen = true;
+      draw();
+      root.querySelector<HTMLInputElement>('[data-goal-editor] [name="title"]')?.focus();
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-goal-edit]').forEach((button) => button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      selectedGoalId = button.dataset.goalEdit ?? selectedGoalId;
+      goalEditorOpen = true;
+      goalMenuId = null;
+      goalDetailsId = null;
+      draw();
+      root.querySelector<HTMLInputElement>('[data-goal-editor] [name="title"]')?.focus();
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-goal-menu]').forEach((button) => button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      goalMenuId = goalMenuId === button.dataset.goalMenu ? null : button.dataset.goalMenu ?? null;
+      goalDetailsId = null;
+      draw();
+      root.querySelector<HTMLButtonElement>(`[data-goal-menu="${CSS.escape(goalMenuId ?? '')}"]`)?.focus();
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-goal-details]').forEach((button) => button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      goalDetailsId = button.dataset.goalDetails ?? null;
+      goalMenuId = null;
+      draw();
+    }));
+    root.querySelector<HTMLButtonElement>('[data-goal-details-close]')?.addEventListener('click', () => {
+      const cardId = goalDetailsId;
+      goalDetailsId = null;
+      goalMenuId = null;
+      draw();
+      if (cardId) root.querySelector<HTMLButtonElement>(`[data-goal-menu="${CSS.escape(cardId)}"]`)?.focus();
+    });
+    root.querySelector<HTMLButtonElement>('[data-goal-cancel]')?.addEventListener('click', () => {
+      const selected = goals.find((goal) => goal.id === selectedGoalId);
+      if (selected && !selected.title) goals = goals.filter((goal) => goal.id !== selected.id);
+      goalEditorOpen = false;
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
+      draw();
+    });
+    root.querySelector<HTMLFormElement>('[data-goal-editor]')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const goal = goals.find((item) => item.id === selectedGoalId);
+      const form = event.currentTarget as HTMLFormElement;
+      const fields = new FormData(form);
+      const title = String(fields.get('title') ?? '').trim();
+      if (!goal || !title) return;
+      const isNewQuickGoal = goal.type === 'quick' && !goal.title;
+      goal.title = title;
+      goal.description = String(fields.get('description') ?? '').trim();
+      const progressTarget = Number(fields.get('progressTarget'));
+      goal.progressTarget = Number.isFinite(progressTarget) && progressTarget > 0 ? Math.floor(progressTarget) : 1;
+      goal.progress = Math.min(goal.progress ?? 0, goal.progressTarget);
+      const targetDate = String(fields.get('targetDate') ?? '');
+      if (targetDate) goal.targetDate = targetDate;
+      else delete goal.targetDate;
+      goalEditorOpen = false;
+      if (isNewQuickGoal) quickGoalArrivalId = goal.id;
+      toastMessage = isNewQuickGoal ? 'Goal created' : 'Goal saved';
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
+      draw();
+      if (isNewQuickGoal) {
+        if (quickGoalArrivalTimer !== undefined) window.clearTimeout(quickGoalArrivalTimer);
+        quickGoalArrivalTimer = window.setTimeout(() => {
+          quickGoalArrivalTimer = undefined;
+          animateQuickGoalReorder(() => { quickGoalArrivalId = null; });
+        }, 900);
+      }
+    });
+    root.querySelector<HTMLFormElement>('[data-goal-editor]')?.addEventListener('input', (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+      const form = target.form;
+      if (!form) return;
+      const title = String(new FormData(form).get('title') ?? '').trim();
+      const description = String(new FormData(form).get('description') ?? '').trim();
+      const progressTarget = Math.max(1, Number(new FormData(form).get('progressTarget')) || 1);
+      const previewTitle = root.querySelector<HTMLElement>('[data-goal-preview-title]');
+      const previewDescription = root.querySelector<HTMLElement>('[data-goal-preview-description]');
+      const previewProgress = root.querySelector<HTMLElement>('[data-goal-preview-progress]');
+      const previewTarget = root.querySelector<HTMLElement>('[data-goal-preview-target]');
+      const goal = goals.find((item) => item.id === selectedGoalId);
+      const value = Math.min(goal?.progress ?? 0, progressTarget);
+      if (previewTitle) previewTitle.textContent = title || 'Your goal';
+      if (previewDescription) previewDescription.textContent = description || 'Your description will appear here.';
+      if (previewProgress) previewProgress.style.width = `${Math.round(value / progressTarget * 100)}%`;
+      if (previewTarget) previewTarget.textContent = activeGoalType === 'quick' ? (goal?.completed ? 'Completed' : 'Not done yet') : `${value} / ${progressTarget}`;
+    });
+    root.querySelector<HTMLButtonElement>('[data-goal-delete]')?.addEventListener('click', () => {
+      goals = goals.filter((goal) => goal.id !== selectedGoalId);
+      selectedGoalId = goals.find((goal) => goal.type === activeGoalType)?.id ?? null;
+      goalEditorOpen = false;
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
+      draw();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-goal-progress]').forEach((button) => button.addEventListener('click', () => {
+      const goal = goals.find((item) => item.id === selectedGoalId);
+      if (!goal) return;
+      goal.progress = Math.max(0, Math.min(goal.progressTarget ?? 1, (goal.progress ?? 0) + Number(button.dataset.goalProgress)));
+      goal.completed = goal.progress >= (goal.progressTarget ?? 1);
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
+      draw();
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-goal-card-progress]').forEach((button) => button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const goal = goals.find((item) => item.id === (button.dataset.goalCardProgress || selectedGoalId));
+      if (!goal) return;
+      if (goal.type === 'quick') {
+        if (goal.completed) {
+          goal.completed = false;
+          goal.completedAt = undefined;
+          pendingQuickGoalMoves.delete(goal.id);
+          const pendingTimer = quickGoalMoveTimers.get(goal.id);
+          if (pendingTimer !== undefined) window.clearTimeout(pendingTimer);
+          quickGoalMoveTimers.delete(goal.id);
+        } else {
+          goal.completed = true;
+          goal.completedAt = new Date().toISOString();
+          pendingQuickGoalMoves.add(goal.id);
+          const previousTimer = quickGoalMoveTimers.get(goal.id);
+          if (previousTimer !== undefined) window.clearTimeout(previousTimer);
+          const timer = window.setTimeout(() => {
+            quickGoalMoveTimers.delete(goal.id);
+            if (!goal.completed) return;
+            pendingQuickGoalMoves.delete(goal.id);
+            animateQuickGoalReorder();
+          }, 760 + 1000);
+          quickGoalMoveTimers.set(goal.id, timer);
+        }
+      }
+      else {
+        goal.progress = Math.min(goal.progressTarget ?? 1, (goal.progress ?? 0) + 1);
+        goal.completed = goal.progress >= (goal.progressTarget ?? 1);
+        goal.completedAt = goal.completed ? new Date().toISOString() : undefined;
+      }
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
+      draw();
+    }));
+
     const handleHabitAction = (button: HTMLButtonElement, longPressConfirmed = false, quiet = false): void => {
         const habitId = button.dataset.habitId;
         const action = button.dataset.action;
@@ -632,7 +1425,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
         }
         habit.pausePeriods = periods;
         habitDraft = { ...habit, scheduleDays: [...habit.scheduleDays], pausePeriods: [...periods] };
-        saveAppData({ version: 1, habits, logs, preferences, completionTimes });
+        saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
         draw();
       });
     });
@@ -844,7 +1637,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
       habitModalOpen = false;
       habitDraft = { ...habit, scheduleDays: [...habit.scheduleDays] };
       toastMessage = existingIndex >= 0 ? 'Habit saved' : 'Habit added';
-      saveAppData({ version: 1, habits, logs, preferences, completionTimes });
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
       draw();
     });
 
@@ -880,7 +1673,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
       creatingHabit = !habits.length;
       habitDraft = habits[0] ? { ...habits[0], scheduleDays: [...habits[0].scheduleDays] } : createHabitDraft(TODAY);
       toastMessage = 'Habit deleted';
-      saveAppData({ version: 1, habits, logs, preferences, completionTimes });
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
       draw();
     });
     root.querySelector<HTMLButtonElement>('[data-habit-archive]')?.addEventListener('click', () => {
@@ -900,7 +1693,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
       habitFilter = habit.archived ? 'archived' : 'active';
       habitDraft = { ...habit, scheduleDays: [...habit.scheduleDays] };
       toastMessage = habit.archived ? 'Habit archived' : 'Habit restored';
-      saveAppData({ version: 1, habits, logs, preferences, completionTimes });
+      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
       draw();
     });
 

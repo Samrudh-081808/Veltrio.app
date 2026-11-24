@@ -1,8 +1,9 @@
 create table if not exists public.user_app_data (
   user_id uuid primary key references auth.users (id) on delete cascade,
-  data jsonb not null check (jsonb_typeof(data) = 'object' and data->>'version' = '1'),
-  updated_at timestamptz not null default now()
+  data jsonb not null check (jsonb_typeof(data) = 'object' and data->>'version' = '1')
 );
+
+alter table public.user_app_data drop column if exists updated_at;
 
 alter table public.user_app_data enable row level security;
 
@@ -31,9 +32,8 @@ create policy "Users can delete their own Veltrio data"
   using ((select auth.uid()) = user_id);
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('avatars', 'avatars', true, 2097152, array['image/png', 'image/jpeg', 'image/webp'])
+values ('avatars', 'avatars', false, 2097152, array['image/png', 'image/jpeg', 'image/webp'])
 on conflict (id) do update set
-  public = excluded.public,
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 

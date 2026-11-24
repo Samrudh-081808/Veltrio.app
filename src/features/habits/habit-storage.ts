@@ -21,6 +21,7 @@ export type AppPreferences = {
   name: string;
   weekStartsMonday: boolean;
   avatarUrl?: string;
+  focusTimerColor?: string;
 };
 
 export type HabitAppData = {
@@ -29,6 +30,29 @@ export type HabitAppData = {
   logs: HabitLog;
   preferences: AppPreferences;
   completionTimes?: Record<string, Record<string, string>>;
+  goals?: Goal[];
+};
+
+export type Goal = {
+  id: string;
+  title: string;
+  description?: string;
+  color?: string;
+  type: 'quick' | 'long-term';
+  targetDate?: string;
+  completed: boolean;
+  completedAt?: string;
+  createdOn: string;
+  progress?: number;
+  progressTarget?: number;
+  subSteps?: GoalSubStep[];
+};
+
+export type GoalSubStep = {
+  id: string;
+  title: string;
+  targetDate?: string;
+  completed: boolean;
 };
 
 export type AppDataCheck = {
@@ -82,7 +106,7 @@ export function saveAppData(data: HabitAppData): void {
   if (demoMode) return;
   if (currentUserId) {
     const userId = currentUserId;
-    const snapshot = makeData(data.habits, data.logs, data.preferences, data.completionTimes);
+    const snapshot = makeData(data.habits, data.logs, data.preferences, data.completionTimes, data.goals);
     pendingCloudWrite = { userId, data: snapshot };
     if (pendingCloudSave !== undefined) window.clearTimeout(pendingCloudSave);
     pendingCloudSave = window.setTimeout(() => {
@@ -139,10 +163,12 @@ export function parseAppData(raw: string): HabitAppData {
       name: parsed.preferences.name,
       weekStartsMonday: parsed.preferences.weekStartsMonday,
       ...(typeof parsed.preferences.avatarUrl === 'string' ? { avatarUrl: parsed.preferences.avatarUrl } : {}),
+      ...(typeof parsed.preferences.focusTimerColor === 'string' && /^#[\da-f]{6}$/i.test(parsed.preferences.focusTimerColor) ? { focusTimerColor: parsed.preferences.focusTimerColor } : {}),
     }
     : defaultPreferences;
   const completionTimes = isCompletionTimes(parsed.completionTimes) ? parsed.completionTimes : {};
-  return makeData(parsed.habits, parsed.logs, preferences, completionTimes);
+  const goals = isGoals(parsed.goals) ? parsed.goals : [];
+  return makeData(parsed.habits, parsed.logs, preferences, completionTimes, goals);
 }
 
 export function inspectAppData(raw: string): AppDataInspection {
@@ -263,14 +289,32 @@ export function downloadBackup(data: HabitAppData): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function makeData(habits: Habit[], logs: HabitLog, preferences: AppPreferences, completionTimes: Record<string, Record<string, string>> = {}): HabitAppData {
+function makeData(habits: Habit[], logs: HabitLog, preferences: AppPreferences, completionTimes: Record<string, Record<string, string>> = {}, goals: Goal[] = []): HabitAppData {
   return {
     version: 1,
     habits: structuredClone(habits),
     logs: structuredClone(logs),
     preferences: { ...preferences },
     completionTimes: structuredClone(completionTimes),
+    goals: structuredClone(goals),
   };
+}
+
+function isGoals(value: unknown): value is Goal[] {
+  return value === undefined || (Array.isArray(value) && value.every((goal) => isRecord(goal)
+    && typeof goal.id === 'string' && goal.id.length > 0
+    && typeof goal.title === 'string' && goal.title.trim().length > 0
+    && (goal.description === undefined || typeof goal.description === 'string')
+    && (goal.color === undefined || (typeof goal.color === 'string' && /^#[\da-f]{6}$/i.test(goal.color)))
+    && (goal.type === 'quick' || goal.type === 'long-term')
+    && (goal.targetDate === undefined || isDateKey(goal.targetDate))
+    && (goal.completedAt === undefined || (typeof goal.completedAt === 'string' && Number.isFinite(Date.parse(goal.completedAt))))
+    && typeof goal.completed === 'boolean' && isDateKey(goal.createdOn)
+    && (goal.progress === undefined || (Number.isFinite(goal.progress) && Number(goal.progress) >= 0))
+    && (goal.progressTarget === undefined || (Number.isFinite(goal.progressTarget) && Number(goal.progressTarget) > 0))
+    && (goal.subSteps === undefined || (Array.isArray(goal.subSteps) && goal.subSteps.every((step) => isRecord(step)
+      && typeof step.id === 'string' && typeof step.title === 'string'
+      && (step.targetDate === undefined || isDateKey(step.targetDate)) && typeof step.completed === 'boolean')))));
 }
 
 function isCompletionTimes(value: unknown): value is Record<string, Record<string, string>> {
@@ -342,5 +386,6 @@ function isPreferences(value: unknown): value is AppPreferences {
   return isRecord(value)
     && typeof value.name === 'string'
     && typeof value.weekStartsMonday === 'boolean'
-    && (value.avatarUrl === undefined || typeof value.avatarUrl === 'string');
+    && (value.avatarUrl === undefined || typeof value.avatarUrl === 'string')
+    && (value.focusTimerColor === undefined || (typeof value.focusTimerColor === 'string' && /^#[\da-f]{6}$/i.test(value.focusTimerColor)));
 }

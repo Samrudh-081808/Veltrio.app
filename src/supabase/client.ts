@@ -13,6 +13,8 @@ export const supabase = projectUrl && publishableKey
   })
   : null;
 
+const ACCOUNT_AVATAR_TTL_SECONDS = 60 * 60 * 24 * 7;
+
 export function isSupabaseConfigured(): boolean {
   return supabase !== null;
 }
@@ -30,8 +32,14 @@ export async function uploadAccountAvatar(userId: string, file: File): Promise<s
     contentType: file.type,
   });
   if (error) throw error;
-  const { data } = client.storage.from('avatars').getPublicUrl(`${userId}/avatar`);
-  return `${data.publicUrl}?v=${Date.now()}`;
+  return createAccountAvatarUrl(userId);
+}
+
+export async function createAccountAvatarUrl(userId: string): Promise<string> {
+  const { data, error } = await requireSupabase().storage.from('avatars')
+    .createSignedUrl(`${userId}/avatar`, ACCOUNT_AVATAR_TTL_SECONDS);
+  if (error) throw error;
+  return data.signedUrl;
 }
 
 export async function removeAccountAvatar(userId: string): Promise<void> {
