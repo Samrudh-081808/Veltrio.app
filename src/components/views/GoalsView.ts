@@ -1,8 +1,11 @@
 import type { Goal } from '../../features/habits/habit-storage';
 import { renderLongTermRoadmap } from './LongTermGoalsRoadmap';
+import { renderRoadmapInsights } from './RoadmapInsightsView';
+import type { InsightsRange } from '../../features/goals/roadmap-insights';
 
-export function renderGoalsView(goals: Goal[], selectedId: string | null, type: 'quick' | 'long-term', editorOpen = false, openMenuId: string | null = null, detailsId: string | null = null, focusDurationMinutes = 25, remainingSeconds = focusDurationMinutes * 60, timerRunning = false, calendarMonth = new Date(), selectedCalendarDate = new Date(), focusTimerColor = '#36d6aa', focusColorPickerOpen = false, pendingQuickGoalMoves: ReadonlySet<string> = new Set(), managingMilestoneId: string | null = null, quickGoalArrivalId: string | null = null): string {
+export function renderGoalsView(goals: Goal[], selectedId: string | null, type: 'quick' | 'long-term', editorOpen = false, openMenuId: string | null = null, detailsId: string | null = null, focusDurationMinutes = 25, remainingSeconds = focusDurationMinutes * 60, timerRunning = false, calendarMonth = new Date(), selectedCalendarDate = new Date(), focusTimerColor = '#36d6aa', focusColorPickerOpen = false, pendingQuickGoalMoves: ReadonlySet<string> = new Set(), managingMilestoneId: string | null = null, quickGoalArrivalId: string | null = null, creatingGoal: Goal | null = null, roadmapTipDismissed = false, insightsOpen = false, insightsRange: InsightsRange = 'all'): string {
   const items = goals.filter((goal) => goal.type === type);
+  if (type === 'long-term' && insightsOpen) return `<div class="goals-view goals-view--insights">${renderRoadmapInsights(items, insightsRange)}</div>`;
   const quickGoalOrder = type === 'quick'
     ? [
       ...items.filter((goal) => !goal.completed || pendingQuickGoalMoves.has(goal.id)),
@@ -36,9 +39,10 @@ export function renderGoalsView(goals: Goal[], selectedId: string | null, type: 
   const creatingQuickGoal = type === 'quick' && editorOpen && Boolean(items.find((goal) => goal.id === selectedId && !goal.title));
   const showQuickGoalCreator = type === 'quick' && !creatingQuickGoal && !quickGoalArrivalId;
   const content = type === 'long-term'
-    ? renderLongTermRoadmap(items, editorOpen ? selectedId : null, managingMilestoneId)
+    ? renderLongTermRoadmap(items, editorOpen ? selectedId : null, managingMilestoneId, creatingGoal, roadmapTipDismissed)
     : `<section class="panel goals-list-panel"><div class="goals-list">${showQuickGoalCreator ? '<button type="button" class="goal-create-card" data-goal-new><span>＋</span><strong>New goal</strong></button>' : ''}${rows}</div></section>`;
-  return `<div class="goals-view"><header class="goals-heading"><h1>${type === 'quick' ? 'Quick Goals' : 'Long-term goals'}</h1><nav class="goal-type-nav" aria-label="Goal type"><button type="button" data-goal-type="quick" class="${type === 'quick' ? 'is-active' : ''}">Quick Goals</button><button type="button" data-goal-type="long-term" class="${type === 'long-term' ? 'is-active' : ''}">Long-term goals</button></nav></header><div class="goals-layout ${type === 'long-term' ? 'goals-layout--long-term' : ''}">${content}${type === 'quick' ? `<aside class="panel goal-editor-panel">${renderGoalSidebar(focusDurationMinutes, remainingSeconds, timerRunning, calendarMonth, selectedCalendarDate, items, focusTimerColor, focusColorPickerOpen)}</aside>` : ''}</div></div>`;
+  const goalTypeNav = `<nav class="goal-type-nav" aria-label="Goal type"><button type="button" data-goal-type="quick" class="${type === 'quick' ? 'is-active' : ''}">Quick Goals</button><button type="button" data-goal-type="long-term" class="${type === 'long-term' ? 'is-active' : ''}">Long-term goals</button></nav>`;
+  return `<div class="goals-view"><header class="goals-heading"><h1>${type === 'quick' ? 'Quick Goals' : 'Long-term goals'}</h1>${goalTypeNav}</header><div class="goals-layout ${type === 'long-term' ? 'goals-layout--long-term' : ''}">${content}${type === 'quick' ? `<aside class="panel goal-editor-panel">${renderGoalSidebar(focusDurationMinutes, remainingSeconds, timerRunning, calendarMonth, selectedCalendarDate, items, focusTimerColor, focusColorPickerOpen)}</aside>` : ''}</div></div>`;
 }
 
 export function renderGoalSidebar(focusDurationMinutes: number, remainingSeconds: number, timerRunning: boolean, calendarMonth: Date, selectedCalendarDate: Date, goals: Goal[], focusTimerColor = '#36d6aa', focusColorPickerOpen = false): string {

@@ -1,27 +1,21 @@
 import type { Goal, GoalSubStep } from '../../features/habits/habit-storage';
 
-export const USE_SAMPLE_GOALS = true;
+type RoadmapPoint = { x: number; y: number };
+let decorationCacheKey = '';
+let decorationCacheMarkup = '';
+let milepostCacheMarkup = '';
+const roadmapIcons: Record<string, string> = {
+  flag: '<path d="M5 21V4m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21zM4 5.5v15.5"/>',
+  star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+};
 
-const dateNow = '2026-11-24';
 const makeSteps = (goalId: string, total: number, done = 0): GoalSubStep[] => Array.from({ length: total }, (_, index) => ({
   id: `${goalId}-step-${index + 1}`,
   title: `Step ${index + 1}`,
   completed: index < done,
 }));
-
-export const SAMPLE_LONG_TERM_GOALS: Goal[] = [
-  { id: 'sample-lt-c-basics', title: 'Finish C programming basics', type: 'long-term', targetDate: '2026-09-15', completed: true, createdOn: dateNow, progress: 4, progressTarget: 4, subSteps: makeSteps('c-basics', 4, 4) },
-  { id: 'sample-lt-first-5k', title: 'Run a first 5K', type: 'long-term', targetDate: '2026-10-05', completed: true, createdOn: dateNow },
-  { id: 'sample-lt-study-routine', title: 'Set up a daily study routine', type: 'long-term', targetDate: '2026-11-10', completed: true, createdOn: dateNow, progress: 3, progressTarget: 3, subSteps: makeSteps('study-routine', 3, 3) },
-  { id: 'sample-lt-exams', title: 'Pass first-semester exams', type: 'long-term', targetDate: '2026-12-12', completed: false, createdOn: dateNow, progress: 2, progressTarget: 5, subSteps: makeSteps('exams', 5, 2) },
-  { id: 'sample-lt-stretch', title: 'Start a morning stretch habit', type: 'long-term', targetDate: '2026-12-15', completed: false, createdOn: dateNow },
-  { id: 'sample-lt-portfolio', title: 'Build a personal portfolio website', type: 'long-term', targetDate: '2027-01-30', completed: false, createdOn: dateNow, progress: 0, progressTarget: 8, subSteps: makeSteps('portfolio', 8) },
-  { id: 'sample-lt-books', title: 'Read 12 books this year', type: 'long-term', targetDate: '2027-03-14', completed: false, createdOn: dateNow, progress: 0, progressTarget: 3, subSteps: makeSteps('books', 3) },
-  { id: 'sample-lt-laptop', title: 'Save for a new laptop', type: 'long-term', targetDate: '2027-04-02', completed: false, createdOn: dateNow, progress: 0, progressTarget: 4, subSteps: makeSteps('laptop', 4) },
-  { id: 'sample-lt-language', title: 'Learn enough of a second language to hold a ten minute conversation with a native speaker', type: 'long-term', targetDate: '2027-06-20', completed: false, createdOn: dateNow, progress: 0, progressTarget: 6, subSteps: makeSteps('language', 6) },
-  { id: 'sample-lt-internship', title: 'Complete a summer internship application round', type: 'long-term', targetDate: '2027-10-15', completed: false, createdOn: dateNow, progress: 0, progressTarget: 5, subSteps: makeSteps('internship', 5) },
-  { id: 'sample-lt-10k', title: 'Run a 10K', type: 'long-term', targetDate: '2027-12-31', completed: false, createdOn: dateNow },
-];
 
 export type RoadmapState = {
   expandedId: string | null;
@@ -61,38 +55,77 @@ export function renderStepDateCalendar(year: number, month: number, selectedDate
   return `<div class="roadmap-date-calendar-header"><button type="button" data-road-date-nav="-1" aria-label="Previous month">‹</button><strong>${monthLabel}</strong><button type="button" data-road-date-nav="1" aria-label="Next month">›</button></div><div class="roadmap-date-weekdays" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="roadmap-date-days">${blanks}${days}</div><button type="button" class="roadmap-date-clear" data-road-date-clear>Clear date</button>`;
 }
 
-export function renderLongTermRoadmap(goals: Goal[], editingId: string | null, managingId: string | null = null): string {
+export function renderLongTermRoadmap(goals: Goal[], editingId: string | null, managingId: string | null = null, creatingGoal: Goal | null = null, tipDismissed = false): string {
   const sorted = [...goals].sort((a, b) => (a.targetDate ?? '9999-12-31').localeCompare(b.targetDate ?? '9999-12-31'));
-  const managingGoal = sorted.find((goal) => goal.id === managingId);
-  const currentId = sorted.find((goal) => !goal.completed)?.id ?? sorted[0]?.id;
-  const points = [...sorted.map((_, index) => `<i class="roadmap-waypoint" data-road-point="${index}" aria-hidden="true"></i>`), `<i class="roadmap-waypoint" data-road-point="${sorted.length}" aria-hidden="true"></i>`].join('');
-  return `<section class="panel roadmap-panel" aria-label="Long-term goals roadmap"><div class="roadmap-toolbar"><div><span class="eyebrow">YOUR ROADMAP</span><p>One step at a time. Keep moving forward.</p></div><span class="roadmap-count">${sorted.length} milestones</span></div>${editingId ? `<div class="roadmap-editing-note">Finish editing your goal above before opening the roadmap.</div>` : ''}<div class="roadmap-scroll" data-road-scroll tabindex="0" aria-label="Scrollable goals roadmap"><div class="roadmap-canvas" data-road-canvas><svg class="roadmap-svg" data-road-svg aria-hidden="true"><path class="road-path-base" data-road-base d=""/><path class="road-path-center" data-road-center d=""/><path class="road-path-progress" data-road-progress d=""/></svg>${points}<div class="roadmap-markers" data-road-markers>${sorted.map((goal, index) => {
+  const managingGoal = sorted.find((goal) => goal.id === managingId) ?? (creatingGoal?.id === managingId ? creatingGoal : undefined);
+  const creating = Boolean(managingGoal && creatingGoal?.id === managingGoal.id);
+  const completedCount = sorted.filter((goal) => goal.completed).length;
+  const nextGoal = sorted.find((goal) => !goal.completed);
+  const now = new Date();
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const daysUntil = nextGoal?.targetDate ? Math.round((Date.parse(`${nextGoal.targetDate}T00:00:00Z`) - today) / 86400000) : undefined;
+  const nextLabel = !nextGoal ? 'all milestones complete' : daysUntil === undefined ? 'next date not set' : daysUntil < 0 ? `overdue by ${Math.abs(daysUntil)} days` : daysUntil === 0 ? 'due today' : `next in ${daysUntil} days`;
+  const currentId = nextGoal?.id ?? sorted[0]?.id;
+  const placeholderCount = Math.max(0, 8 - sorted.length);
+  const routeSlotCount = sorted.length + 1 + placeholderCount;
+  const points = Array.from({ length: routeSlotCount + 1 }, (_, index) => `<i class="roadmap-waypoint" data-road-point="${index}" aria-hidden="true"></i>`).join('');
+  return `<section class="panel roadmap-panel" aria-label="Long-term goals roadmap"><div class="roadmap-toolbar"><div><span class="eyebrow">YOUR ROADMAP</span><p>One step at a time. Keep moving forward.</p></div><div class="roadmap-toolbar-meta"><span class="roadmap-progress-summary">${completedCount} of ${sorted.length} done · ${nextLabel}</span><button type="button" class="roadmap-count roadmap-count--insights" data-roadmap-insights-open aria-label="Open roadmap insights">${sorted.length} milestones<span aria-hidden="true">↗</span></button></div></div>${editingId ? `<div class="roadmap-editing-note">Finish editing your goal above before opening the roadmap.</div>` : ''}<div class="roadmap-scroll" data-road-scroll tabindex="0" aria-label="Scrollable goals roadmap"><div class="roadmap-canvas" data-road-canvas><svg class="roadmap-decoration-layer" data-road-decoration aria-hidden="true"><defs><radialGradient id="roadmap-corner-light" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="420"><stop offset="0" stop-color="#36d6aa" stop-opacity=".04"/><stop offset="1" stop-color="#36d6aa" stop-opacity="0"/></radialGradient><radialGradient id="roadmap-current-glow" data-road-current-glow-gradient gradientUnits="userSpaceOnUse" r="120"><stop offset="0" stop-color="#36d6aa" stop-opacity=".08"/><stop offset="1" stop-color="#36d6aa" stop-opacity="0"/></radialGradient><clipPath id="roadmap-decoration-clip"><rect data-road-decoration-clip /></clipPath></defs><g clip-path="url(#roadmap-decoration-clip)"><circle cx="0" cy="0" r="420" fill="url(#roadmap-corner-light)"/><g data-road-decoration-content></g></g></svg><svg class="roadmap-svg" data-road-svg aria-hidden="true"><defs><linearGradient id="roadmap-ahead-gradient" data-road-ahead-gradient gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient><mask id="roadmap-ahead-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"><rect data-road-ahead-mask /></mask></defs><path class="road-path-base" data-road-base d=""/><path class="road-path-kerb" data-road-kerb d="" transform="translate(0 -7)"/><path class="road-path-kerb" data-road-kerb d="" transform="translate(0 7)"/><path class="road-path-center" data-road-center d=""/><path class="road-path-progress" data-road-progress d=""/><g data-road-gap-ticks></g></svg>${points}<div class="roadmap-markers" data-road-markers>${sorted.map((goal, index) => {
     const steps = goalSteps(goal);
     const completeSteps = steps.filter((step) => step.completed).length;
     const current = goal.id === currentId && !goal.completed;
     const status = goal.completed ? 'done' : current ? 'current' : 'upcoming';
     const target = goal.targetDate ? formatDate(goal.targetDate) : 'No target date';
-    return `<div class="roadmap-milestone roadmap-milestone--${status} ${index % 2 ? 'is-below' : 'is-above'}" data-road-milestone="${esc(goal.id)}" data-road-index="${index}"><button type="button" class="roadmap-dot" data-road-expand="${esc(goal.id)}" aria-label="${esc(goal.title)}, ${status}, target ${target}" aria-expanded="false">${goal.completed ? '<span aria-hidden="true">✓</span>' : ''}${steps.length ? `<svg class="roadmap-step-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="roadmap-step-progress" cx="22" cy="22" r="19" style="--step-progress:${completeSteps / steps.length}"/></svg>` : ''}</button><span class="roadmap-milestone-label"><small>${target}</small><strong title="${esc(goal.title)}">${esc(goal.title)}</strong>${current ? '<em>You are here</em>' : ''}</span><div class="roadmap-branch-layer" data-road-branches="${esc(goal.id)}"></div></div>`;
-  }).join('')}<div class="roadmap-create-node" data-road-create-node><button type="button" class="roadmap-create-dot" data-road-create aria-expanded="false" aria-label="Create milestone">＋</button><span class="roadmap-create-label">Create milestone</span></div><span class="roadmap-finish" data-road-finish aria-hidden="true">✦</span><div class="roadmap-more-popover" data-road-more-popover hidden></div><form class="roadmap-create-form" data-road-create-form hidden><strong>New milestone</strong><input name="title" maxlength="72" placeholder="Milestone name" required aria-label="Milestone name"><input name="targetDate" type="date" aria-label="Target date"><div><button type="button" data-road-create-cancel>Cancel</button><button type="submit">Create</button></div></form></div></div></div>${managingGoal ? renderMilestoneManager(managingGoal) : ''}</section>`;
+    return `<div class="roadmap-milestone roadmap-milestone--${status} ${index % 2 ? 'is-below' : 'is-above'}" data-road-milestone="${esc(goal.id)}" data-road-index="${index}"><button type="button" class="roadmap-dot" data-road-expand="${esc(goal.id)}" aria-label="${esc(goal.title)}, ${status}, target ${target}" aria-expanded="false"><svg class="roadmap-goal-icon" viewBox="0 0 24 24" aria-hidden="true"><g data-road-icon="${esc(goal.icon ?? 'flag')}">${roadmapIcons[goal.icon ?? 'flag'] ?? roadmapIcons.flag}</g></svg>${steps.length ? `<svg class="roadmap-step-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="roadmap-step-progress" cx="22" cy="22" r="19" style="--step-progress:${completeSteps / steps.length}"/></svg>` : ''}</button><span class="roadmap-milestone-label"><small>${target}</small><strong title="${esc(goal.title)}">${esc(goal.title)}</strong>${current ? '<em>You are here</em>' : ''}</span><div class="roadmap-branch-layer" data-road-branches="${esc(goal.id)}"></div></div>`;
+  }).join('')}${Array.from({ length: placeholderCount }, (_, index) => `<div class="roadmap-milestone roadmap-milestone--placeholder" data-road-index="${sorted.length + 1 + index}" aria-hidden="true"><span class="roadmap-placeholder-dot"></span></div>`).join('')}<div class="roadmap-create-node" data-road-create-node><button type="button" class="roadmap-create-dot" data-road-create aria-expanded="${creating}" aria-label="Create milestone">＋</button><span class="roadmap-create-label">Create milestone</span></div><span class="roadmap-finish" data-road-finish aria-hidden="true">✦</span><div class="roadmap-more-popover" data-road-more-popover hidden></div></div></div></div>${tipDismissed ? '' : `<details class="roadmap-tip"><summary class="roadmap-tip-badge"><span class="roadmap-tip-icon" aria-hidden="true">✦</span><span class="roadmap-tip-title"><strong>Place milestones between others</strong><small>Hover for the quick tip</small></span><span class="roadmap-tip-cue" aria-hidden="true">↗</span></summary><div class="roadmap-tip-panel"><p>Set a target date between neighboring milestones to place a new milestone there.</p><button type="button" data-road-tip-dismiss>I’ve checked it out</button></div></details>`}${managingGoal ? renderMilestoneManager(managingGoal, creating, sorted) : ''}</section>`;
 }
 
-function renderMilestoneManager(goal: Goal): string {
+function renderMilestoneManager(goal: Goal, creating = false, milestones: Goal[] = []): string {
   const steps = goalSteps(goal);
   const completed = steps.filter((step) => step.completed).length;
-  return `<div class="roadmap-manager-backdrop" data-road-manager-backdrop><section class="roadmap-manager" role="dialog" aria-modal="true" aria-label="Manage milestone: ${esc(goal.title)}" data-road-manager data-goal-id="${esc(goal.id)}" style="--milestone-accent:var(--color-mint)"><button type="button" class="roadmap-manager-close" data-road-manager-close aria-label="Close milestone manager">×</button><div class="roadmap-manager-intro"><span class="roadmap-manager-orbit" aria-hidden="true"><i></i></span><span class="eyebrow">MILESTONE</span><h2>${esc(goal.title)}</h2><span class="roadmap-manager-progress">${completed} of ${steps.length} steps done</span><span class="roadmap-manager-progress roadmap-manager-created-badge">Created · ${formatDate(goal.createdOn)}</span></div><article class="roadmap-manager-card"><button type="button" class="roadmap-manager-edit" data-road-manager-edit aria-label="Edit milestone">Edit</button><div class="roadmap-manager-card-top"><span class="roadmap-manager-icon" aria-hidden="true">${goal.completed ? '✓' : '◎'}</span><span class="eyebrow">${goal.completed ? 'COMPLETED' : 'IN PROGRESS'}</span></div><div class="roadmap-manager-readonly"><h3>${esc(goal.title)}</h3><p>${goal.targetDate ? `Target · ${formatDate(goal.targetDate)}` : 'Target date not set'}</p><div class="roadmap-manager-track"><i style="width:${steps.length ? Math.round(completed / steps.length * 100) : 0}%"></i></div><div class="roadmap-manager-step-list">${steps.map((step) => `<div class="roadmap-manager-step ${step.completed ? 'is-done' : ''}"><button type="button" data-road-manager-toggle-step="${esc(step.id)}" aria-label="${step.completed ? 'Mark not done' : 'Mark done'}: ${esc(step.title)}">${step.completed ? '✓' : ''}</button><span>${esc(step.title)}</span></div>`).join('')}${steps.length === 0 ? '<p class="roadmap-manager-empty">Add steps to turn this goal into a plan.</p>' : ''}</div></div><form class="roadmap-manager-form" data-road-manager-form hidden><div class="roadmap-manager-form-top-row"><label>Milestone name<input name="title" maxlength="100" required value="${esc(goal.title)}"></label><div class="roadmap-manager-date-field"><span>Target date</span><div class="roadmap-manager-target-date">${renderMilestoneDatePicker(goal)}<span data-road-target-date-display>${goal.targetDate ? formatDate(goal.targetDate) : 'No target date'}</span></div></div></div><span class="roadmap-manager-subtargets-label">Subtargets</span><div class="roadmap-manager-step-list">${steps.map((step) => `<div class="roadmap-manager-step-edit"><div class="roadmap-step-title-container"><input name="step:${esc(step.id)}" maxlength="100" value="${esc(step.title)}" aria-label="Step name">${renderStepDatePicker(goal.id, step)}</div><button type="button" data-road-manager-remove-step="${esc(step.id)}" aria-label="Remove ${esc(step.title)}">×</button></div>`).join('')}</div><button type="button" class="roadmap-manager-add-step" data-road-manager-add-step>＋ Add step</button><div class="roadmap-manager-actions"><button type="button" data-road-manager-cancel>Cancel</button><button type="submit">Save changes</button></div></form></article></section></div>`;
+  const nextGoal = milestones.find((item) => item.id !== goal.id && !item.completed && item.targetDate && (!goal.targetDate || item.targetDate > goal.targetDate));
+  const daysLeft = goal.targetDate ? Math.ceil((Date.parse(`${goal.targetDate}T00:00:00`) - new Date(new Date().toDateString()).getTime()) / 86400000) : undefined;
+  const total = steps.length;
+  const progress = steps.length ? Math.round(completed / steps.length * 100) : 0;
+  const elapsed = goal.targetDate ? Math.max(0, Math.min(1, (Date.now() - Date.parse(`${goal.createdOn}T00:00:00Z`)) / Math.max(86400000, Date.parse(`${goal.targetDate}T00:00:00Z`) - Date.parse(`${goal.createdOn}T00:00:00Z`)))) : 0;
+  const paceLabel = completed >= total ? 'Completed' : completed > total * elapsed ? 'Ahead of pace' : 'On pace';
+  const isCurrentMilestone = milestones.find((item) => !item.completed)?.id === goal.id;
+  const currentStep = steps.findIndex((step) => !step.completed);
+  const todo = steps.filter((step, index) => !step.completed && index !== currentStep).length;
+  const start = Date.parse(`${goal.createdOn}T00:00:00Z`) || Date.now();
+  const end = goal.targetDate ? Date.parse(`${goal.targetDate}T00:00:00Z`) : start + 90 * 86400000;
+  const span = Math.max(86400000, end - start);
+  const x = (time: number): number => 44 + Math.max(0, Math.min(1, (time - start) / span)) * 552;
+  const y = (count: number): number => 176 - Math.max(0, Math.min(1, count / Math.max(total, 1))) * 142;
+  const datedCompletions = steps.filter((step) => step.doneAt).sort((a, b) => a.doneAt!.localeCompare(b.doneAt!));
+  const actualPoints = [{ x: 44, y: 176 }, ...datedCompletions.map((step, index) => ({ x: x(Date.parse(step.doneAt!)), y: y(index + 1) }))];
+  const actualPath = actualPoints.map((point, index) => `${index ? 'L' : 'M'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
+  const axis = [0, 1, 2, 3].map((index) => { const py = 34 + index * 47; const value = Math.round(total * (1 - index / 3)); return `<g><line x1="44" y1="${py}" x2="596" y2="${py}" stroke="#ffffff12"/><text x="34" y="${py + 4}" text-anchor="end">${value}</text></g>`; }).join('');
+  const stepRows = steps.map((step, index) => `<div class="roadmap-manager-step ${step.completed ? 'is-done' : ''}"><button type="button" class="roadmap-manager-step-state ${step.completed ? 'is-done' : index === currentStep ? 'is-current' : ''}" data-road-manager-toggle-step="${esc(step.id)}" aria-label="${step.completed ? 'Mark not done' : 'Mark done'}: ${esc(step.title)}">${step.completed ? '✓' : index === currentStep ? '<i></i>' : ''}</button><span><strong>${esc(step.title)}</strong><small>${step.completed ? `Finished ${step.doneAt ? formatDate(step.doneAt.slice(0, 10)) : ''}` : index === currentStep ? 'In progress' : 'To do'}</small></span><time>${step.targetDate ? new Intl.DateTimeFormat(undefined, { day: '2-digit', month: 'short', timeZone: 'UTC' }).format(new Date(`${step.targetDate}T00:00:00Z`)) : ''}</time></div>`).join('');
+  const activity = steps.filter((step) => step.doneAt).reverse();
+  const activityList = activity.length ? activity.map((step) => `<li><i></i><span>Finished “${esc(step.title)}”<small>${formatDate(step.doneAt!.slice(0, 10))}</small></span></li>`).join('') : '<li class="roadmap-manager-no-activity">No milestone activity yet.</li>';
+  const focusBars = Array.from({ length: 7 }, (_, index) => { const day = new Date(); day.setDate(day.getDate() - 6 + index); return `<div><i></i><small>${new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(day)}</small></div>`; }).join('');
+  const milestoneNumber = milestones.findIndex((item) => item.id === goal.id) + 1;
+  return `<div class="roadmap-manager-backdrop" data-road-manager-backdrop><section class="roadmap-manager roadmap-manager--page" role="dialog" aria-modal="true" aria-label="${creating ? 'Create milestone' : `Milestone ${milestoneNumber} of ${milestones.length}: ${esc(goal.title)}`}" data-road-manager data-goal-id="${esc(goal.id)}" style="--milestone-accent:var(--color-mint)">
+    <nav class="roadmap-manager-breadcrumb"><button type="button" data-road-manager-close aria-label="Back to roadmap">←</button><span>LONG-TERM GOALS</span><span aria-hidden="true">/</span><span>ROADMAP</span><span aria-hidden="true">/</span><strong>MILESTONE ${milestoneNumber} OF ${milestones.length}</strong></nav>
+    <header class="roadmap-manager-page-header"><div><div class="roadmap-manager-chips"><span class="roadmap-manager-status">${goal.completed ? '✓ Complete' : isCurrentMilestone ? '● You are here' : 'Upcoming'}</span><span class="roadmap-manager-due">${goal.targetDate ? `Due ${formatDate(goal.targetDate)}` : 'No due date'}</span><span class="roadmap-manager-pace-badge">${paceLabel}</span></div><h2>${creating ? 'Create milestone' : esc(goal.title)}</h2><p>${esc(goal.description ?? '')}</p></div>${creating ? '' : `<div class="roadmap-manager-header-actions"><button type="button" class="roadmap-manager-edit" data-road-manager-edit>Edit milestone</button><button type="button" class="roadmap-manager-done" data-road-manager-complete>${goal.completed ? 'Mark as active' : 'Mark as done'}</button></div>`}</header>
+    <div class="roadmap-manager-top-row"><article class="roadmap-manager-card roadmap-manager-completion"><span class="roadmap-manager-label">STEPS COMPLETE</span><div class="roadmap-manager-ring-row"><div class="roadmap-manager-ring" style="--progress:${progress}%"><span><strong>${completed}<small>/${total}</small></strong><em>${progress}% done</em></span></div><div class="roadmap-manager-legend"><span><i class="is-done"></i>${completed} done</span><span><i class="is-current"></i>${currentStep >= 0 ? 1 : 0} in progress</span><span><i class="is-todo"></i>${todo} to do</span></div></div></article><article class="roadmap-manager-card roadmap-manager-pace-chart"><div class="roadmap-manager-card-heading"><span class="roadmap-manager-label">PACE · STEPS OVER TIME</span><div><small><i></i>Your steps</small><small><i></i>Needed pace</small></div></div><svg viewBox="0 0 640 220" role="img" aria-label="${completed} of ${total} steps completed over time, compared with the pace needed to finish by ${goal.targetDate ? formatDate(goal.targetDate) : 'the target date'}"><g fill="#ffffff99" font-family="var(--font-mono)" font-size="11">${axis}</g><path d="M44 176 L596 34" fill="none" stroke="#ffffff70" stroke-width="2" stroke-dasharray="5 6"/><path d="${actualPath}" fill="none" stroke="var(--color-mint)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${datedCompletions.map((step, index) => `<circle cx="${x(Date.parse(step.doneAt!))}" cy="${y(index + 1)}" r="5" fill="#1b1c20" stroke="var(--color-mint)" stroke-width="2"/>`).join('')}<g fill="#ffffff99" font-family="var(--font-mono)" font-size="11"><text x="44" y="206">${formatDate(goal.createdOn)}</text><text x="320" y="206" text-anchor="middle">Today</text><text x="596" y="206" text-anchor="end">${goal.targetDate ? formatDate(goal.targetDate) : 'No due date'}</text></g></svg></article><article class="roadmap-manager-card roadmap-manager-stat--time"><span class="roadmap-manager-label">TIME LEFT</span><strong>${daysLeft === undefined ? '—' : daysLeft < 0 ? Math.abs(daysLeft) : daysLeft}</strong><p>${daysLeft === undefined ? 'Set a due date' : daysLeft < 0 ? `days overdue · ${formatDate(goal.targetDate!)}` : `days to ${formatDate(goal.targetDate!)}`}</p><small>${daysLeft !== undefined && total - completed > 0 ? `${total - completed} steps left. You need about 1 step every ${Math.max(1, Math.round(Math.max(0, daysLeft) / (total - completed)))} days.` : 'Keep moving forward, one step at a time.'}</small></article></div>
+    <div class="roadmap-manager-second-row"><article class="roadmap-manager-card roadmap-manager-steps-card"><div class="roadmap-manager-steps-heading"><span class="roadmap-manager-label">STEPS</span><button type="button" data-road-manager-add-visible-step>Add step</button></div><div class="roadmap-manager-step-list">${stepRows}${total === 0 ? '<p class="roadmap-manager-empty">Add your first step to get started.</p>' : ''}</div><form class="roadmap-manager-form" data-road-manager-form ${creating ? '' : 'hidden'}><div class="roadmap-manager-form-top-row"><label>Milestone name<input name="title" maxlength="100" required value="${esc(goal.title)}"></label><div class="roadmap-manager-date-field"><span>Target date</span><div class="roadmap-manager-target-date">${renderMilestoneDatePicker(goal)}<span data-road-target-date-display>${goal.targetDate ? formatDate(goal.targetDate) : 'No target date'}</span></div></div></div><label class="roadmap-manager-description">Description<textarea name="description" maxlength="300">${esc(goal.description ?? '')}</textarea></label><span class="roadmap-manager-subtargets-label">Steps</span><div class="roadmap-manager-step-list">${steps.map((step) => `<div class="roadmap-manager-step-edit"><div class="roadmap-step-title-container"><input name="step:${esc(step.id)}" maxlength="100" value="${esc(step.title)}" aria-label="Step name">${renderStepDatePicker(goal.id, step)}</div><button type="button" data-road-manager-remove-step="${esc(step.id)}" aria-label="Remove ${esc(step.title)}">×</button></div>`).join('')}</div><button type="button" class="roadmap-manager-add-step" data-road-manager-add-step>＋ Add step</button><div class="roadmap-manager-actions"><button type="button" class="roadmap-manager-delete" data-road-manager-delete>Delete milestone</button><button type="button" data-road-manager-cancel>Cancel</button><button type="submit">Save changes</button></div></form></article><aside class="roadmap-manager-side-column"><article class="roadmap-manager-card roadmap-manager-focus"><div class="roadmap-manager-side-heading"><span class="roadmap-manager-label">FOCUS TIME · LAST 7 DAYS</span><strong>0m</strong></div><div class="roadmap-manager-focus-chart"><div class="roadmap-manager-focus-bars">${focusBars}</div></div></article><article class="roadmap-manager-card roadmap-manager-activity"><span class="roadmap-manager-label">ACTIVITY</span><ul>${activityList}</ul></article></aside></div>
+    ${nextGoal ? `<article class="roadmap-manager-card roadmap-manager-next"><div><span class="roadmap-manager-label">NEXT ON THE ROAD · ${nextGoal.targetDate ? Math.max(0, Math.round((Date.parse(`${nextGoal.targetDate}T00:00:00Z`) - Date.now()) / 86400000)) : '—'} DAYS LATER</span><strong>${esc(nextGoal.title)}</strong><small>${nextGoal.targetDate ? formatDate(nextGoal.targetDate) : 'No due date'} · ${goalSteps(nextGoal).filter((step) => step.completed).length} of ${goalSteps(nextGoal).length} steps</small></div><svg viewBox="0 0 420 70" aria-hidden="true"><path d="M14 46 C 80 46, 110 18, 170 22 S 300 56, 400 30" fill="none" stroke="#ffffff20" stroke-width="10" stroke-linecap="round"/><path d="M14 46 C 80 46, 110 18, 170 22 S 300 56, 400 30" fill="none" stroke="#ffffff66" stroke-width="1.5" stroke-dasharray="4 6"/><circle cx="14" cy="46" r="9" fill="#141517" stroke="var(--color-mint)" stroke-width="3"/><circle cx="400" cy="30" r="8" fill="#141517" stroke="#ffffff66" stroke-width="2"/></svg><button type="button" data-road-manager-next="${esc(nextGoal.id)}">Open milestone</button></article>` : ''}
+  </section></div>`;
 }
 
 export function mountLongTermRoadmap(root: ParentNode, goals: Goal[], state: RoadmapState, preserveScroll = 0, preservePosition = false): void {
   const scroller = root.querySelector<HTMLElement>('[data-road-scroll]');
   const canvas = root.querySelector<HTMLElement>('[data-road-canvas]');
+  const decorations = root.querySelector<SVGSVGElement>('[data-road-decoration]');
   const svg = root.querySelector<SVGSVGElement>('[data-road-svg]');
   const waypoints = Array.from(root.querySelectorAll<HTMLElement>('[data-road-point]'));
-  if (!scroller || !canvas || !svg || !waypoints.length) return;
+  if (!scroller || !canvas || !decorations || !svg || !waypoints.length) return;
   const sorted = [...goals].sort((a, b) => (a.targetDate ?? '9999-12-31').localeCompare(b.targetDate ?? '9999-12-31'));
   const currentId = sorted.find((goal) => !goal.completed)?.id ?? sorted[0]?.id;
   const viewportWidth = Math.max(scroller.clientWidth, Math.min(window.innerWidth * 0.9, 3200), 320);
   const sidePadding = Math.max(112, Math.min(160, viewportWidth * 0.07));
-  const slotCount = Math.max(1, sorted.length);
+  const slotCount = Math.max(1, waypoints.length - 1);
   const slotGap = Math.max(158, (viewportWidth - sidePadding * 2) / slotCount);
   let x = sidePadding;
   const height = Math.max(360, scroller.clientHeight);
@@ -114,6 +147,12 @@ export function mountLongTermRoadmap(root: ParentNode, goals: Goal[], state: Roa
   const width = Math.max(viewportWidth, (positions.at(-1)?.x ?? 0) + Math.max(260, sidePadding + 110));
   canvas.style.width = `${width}px`;
   canvas.style.height = `${height}px`;
+  decorations.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  decorations.setAttribute('width', String(width));
+  decorations.setAttribute('height', String(height));
+  const clipRect = decorations.querySelector<SVGRectElement>('[data-road-decoration-clip]');
+  clipRect?.setAttribute('width', String(width));
+  clipRect?.setAttribute('height', String(height));
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('width', String(width));
   svg.setAttribute('height', String(height));
@@ -121,11 +160,39 @@ export function mountLongTermRoadmap(root: ParentNode, goals: Goal[], state: Roa
   const path = catmullRomPath(bounds);
   const base = svg.querySelector<SVGPathElement>('[data-road-base]');
   const centerLine = svg.querySelector<SVGPathElement>('[data-road-center]');
+  const kerbs = svg.querySelectorAll<SVGPathElement>('[data-road-kerb]');
   const progressPath = svg.querySelector<SVGPathElement>('[data-road-progress]');
+  const aheadGradient = svg.querySelector<SVGLinearGradientElement>('[data-road-ahead-gradient]');
+  const aheadMask = svg.querySelector<SVGRectElement>('[data-road-ahead-mask]');
   base?.setAttribute('d', path);
   base?.setAttribute('pathLength', '1000');
+  kerbs.forEach((kerb) => kerb.setAttribute('d', path));
   centerLine?.setAttribute('d', path);
   progressPath?.setAttribute('d', path);
+  aheadMask?.setAttribute('x', '0');
+  aheadMask?.setAttribute('y', '0');
+  aheadMask?.setAttribute('width', String(width));
+  aheadMask?.setAttribute('height', String(height));
+  aheadMask?.setAttribute('fill', 'url(#roadmap-ahead-gradient)');
+  const upcomingIndex = sorted.findIndex((goal) => !goal.completed);
+  const currentGlowGradient = decorations.querySelector<SVGRadialGradientElement>('[data-road-current-glow-gradient]');
+  const currentPosition = positions[upcomingIndex >= 0 ? upcomingIndex : 0];
+  if (currentPosition) {
+    currentGlowGradient?.setAttribute('cx', String(currentPosition.x));
+    currentGlowGradient?.setAttribute('cy', String(currentPosition.y));
+  }
+  const lastGoalPosition = positions[sorted.length - 1];
+  if (upcomingIndex >= 0 && upcomingIndex < sorted.length - 1 && positions[upcomingIndex] && lastGoalPosition) {
+    aheadGradient?.setAttribute('x1', String(positions[upcomingIndex].x));
+    aheadGradient?.setAttribute('y1', '0');
+    aheadGradient?.setAttribute('x2', String(lastGoalPosition.x));
+    aheadGradient?.setAttribute('y2', '0');
+    base?.setAttribute('mask', 'url(#roadmap-ahead-mask)');
+    centerLine?.setAttribute('mask', 'url(#roadmap-ahead-mask)');
+  } else {
+    base?.removeAttribute('mask');
+    centerLine?.removeAttribute('mask');
+  }
   const pathNode = svg.querySelector<SVGPathElement>('[data-road-base]');
   if (pathNode) {
     const totalLength = pathNode.getTotalLength();
@@ -157,10 +224,21 @@ export function mountLongTermRoadmap(root: ParentNode, goals: Goal[], state: Roa
     progressPath?.setAttribute('pathLength', '1000');
     progressPath?.setAttribute('stroke-dasharray', `${totalLength ? Math.max(0, Math.min(1000, splitLength / totalLength * 1000)) : 0} 1000`);
   }
+  const decorationContent = decorations.querySelector<SVGGElement>('[data-road-decoration-content]');
+  const mileposts = svg.querySelector<SVGGElement>('[data-road-gap-ticks]');
+  const nextDecorationKey = JSON.stringify([width, height, positions, sorted.map((goal) => [goal.id, goal.targetDate, goal.completed])]);
+  if (nextDecorationKey !== decorationCacheKey && pathNode) {
+    decorationCacheKey = nextDecorationKey;
+    const markup = roadmapDecorationMarkup(sorted, positions, width, height, pathNode);
+    decorationCacheMarkup = markup.decorations;
+    milepostCacheMarkup = markup.mileposts;
+  }
+  if (decorationContent) decorationContent.innerHTML = decorationCacheMarkup;
+  if (mileposts) mileposts.innerHTML = milepostCacheMarkup;
   positions.forEach((position, index) => {
     waypoints[index].style.left = `${position.x}px`;
     waypoints[index].style.top = `${position.y}px`;
-    const milestone = root.querySelector<HTMLElement>(`[data-road-index="${index}"]`);
+    const milestone = root.querySelector<HTMLElement>(`.roadmap-milestone[data-road-index="${index}"]`);
     if (milestone && sorted[index]) {
       milestone.style.left = `${position.x}px`;
       milestone.style.top = `${position.y}px`;
@@ -168,7 +246,8 @@ export function mountLongTermRoadmap(root: ParentNode, goals: Goal[], state: Roa
       milestone.querySelector<HTMLButtonElement>('[data-road-expand]')?.setAttribute('aria-expanded', String(state.expandedId === sorted[index].id));
     }
   });
-  const createPosition = positions.at(-1);
+  const createPosition = positions[sorted.length];
+  const finishPosition = positions.at(-1);
   const currentIndex = sorted.findIndex((goal) => goal.id === currentId);
   if (preservePosition) {
     scroller.scrollLeft = preserveScroll;
@@ -182,15 +261,8 @@ export function mountLongTermRoadmap(root: ParentNode, goals: Goal[], state: Roa
   if (createPosition) {
     const create = root.querySelector<HTMLElement>('[data-road-create-node]');
     if (create) { create.style.left = `${createPosition.x}px`; create.style.top = `${createPosition.y}px`; }
-    if (finish) { finish.style.left = `${createPosition.x + 34}px`; finish.style.top = `${createPosition.y - 25}px`; }
   }
-  const createForm = root.querySelector<HTMLFormElement>('[data-road-create-form]');
-  const createButton = root.querySelector<HTMLButtonElement>('[data-road-create]');
-  if (createForm && createPosition) {
-    createForm.style.left = `${Math.min(width - 220, createPosition.x - 100)}px`;
-    createForm.style.top = `${Math.max(12, createPosition.y - 150)}px`;
-    createButton?.setAttribute('aria-expanded', String(!createForm.hidden));
-  }
+  if (finishPosition && finish) { finish.style.left = `${finishPosition.x + 34}px`; finish.style.top = `${finishPosition.y - 25}px`; }
   drawBranches(root, sorted, state);
 }
 
@@ -202,6 +274,77 @@ export function refreshLongTermBranches(root: ParentNode, goals: Goal[], state: 
     milestone.querySelector<HTMLButtonElement>('[data-road-expand]')?.setAttribute('aria-expanded', String(expanded));
   });
   drawBranches(root, sorted, state);
+}
+
+function roadmapDecorationMarkup(goals: Goal[], positions: RoadmapPoint[], width: number, height: number, road: SVGPathElement): { decorations: string; mileposts: string } {
+  const anchors = goals.flatMap((goal, index) => {
+    const date = goal.targetDate ? Date.parse(`${goal.targetDate}T00:00:00Z`) : NaN;
+    return Number.isFinite(date) && positions[index] ? [{ date, x: positions[index].x }] : [];
+  }).sort((a, b) => a.date - b.date);
+  const firstX = positions[0]?.x ?? 0;
+  const lastX = positions.at(-1)?.x ?? firstX;
+  const yearStart = Date.UTC(2026, 0, 1);
+  const yearEnd = Date.UTC(2028, 0, 1);
+  const xAtDate = (date: number): number => {
+    if (anchors.length > 1) {
+      let right = anchors.findIndex((anchor) => anchor.date >= date);
+      if (right < 0) right = anchors.length;
+      const leftIndex = Math.max(0, Math.min(anchors.length - 2, right - 1));
+      const left = anchors[leftIndex];
+      const next = anchors[leftIndex + 1];
+      const span = next.date - left.date;
+      return span ? left.x + ((date - left.date) / span) * (next.x - left.x) : left.x;
+    }
+    if (anchors.length === 1) return anchors[0].x + ((date - anchors[0].date) / (yearEnd - yearStart)) * (lastX - firstX);
+    return firstX + ((date - yearStart) / (yearEnd - yearStart)) * (lastX - firstX);
+  };
+  const totalLength = road.getTotalLength();
+  const lengthAtX = (x: number): number => {
+    let low = 0;
+    let high = totalLength;
+    for (let index = 0; index < 22; index += 1) {
+      const middle = (low + high) / 2;
+      if (road.getPointAtLength(middle).x < x) low = middle;
+      else high = middle;
+    }
+    return (low + high) / 2;
+  };
+  const currentIndex = goals.findIndex((goal) => !goal.completed);
+  const current = positions[currentIndex];
+  const currentGlow = current ? `<circle class="roadmap-current-glow" cx="${current.x}" cy="${current.y}" r="120" fill="url(#roadmap-current-glow)"/>` : '';
+  const mileposts: string[] = [];
+  goals.slice(0, -1).forEach((_, index) => {
+    const start = positions[index];
+    const end = positions[index + 1];
+    if (!start || !end) return;
+    const startLength = lengthAtX(start.x);
+    const endLength = lengthAtX(end.x);
+    if (endLength - startLength < 110) return;
+    const midpointLength = (startLength + endLength) / 2;
+    const midpoint = road.getPointAtLength(midpointLength);
+    const tangentStart = road.getPointAtLength(Math.max(startLength, midpointLength - 4));
+    const tangentEnd = road.getPointAtLength(Math.min(endLength, midpointLength + 4));
+    const tangentX = tangentEnd.x - tangentStart.x;
+    const tangentY = tangentEnd.y - tangentStart.y;
+    const tangentLength = Math.hypot(tangentX, tangentY) || 1;
+    const normalX = -tangentY / tangentLength * 4;
+    const normalY = tangentX / tangentLength * 4;
+    mileposts.push(`<line class="roadmap-mile-post" x1="${midpoint.x - normalX}" y1="${midpoint.y - normalY}" x2="${midpoint.x + normalX}" y2="${midpoint.y + normalY}"/>`);
+  });
+  const contours = [-4, -3, -2, -1, 1, 2, 3, 4].map((distance) => {
+    const magnitude = Math.abs(distance);
+    const direction = distance < 0 ? 'n' : '';
+    return `<path class="roadmap-contour roadmap-contour--${direction}${magnitude}" d="${catmullRomPath(positions)}" transform="translate(0 ${distance * 90})"/>`;
+  }).join('');
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const months: string[] = [];
+  for (let date = yearStart; date < yearEnd; date = new Date(Date.UTC(new Date(date).getUTCFullYear(), new Date(date).getUTCMonth() + 1, 1)).getTime()) {
+    const month = new Date(date).getUTCMonth();
+    const x = xAtDate(date);
+    const size = month === 0 ? 12 : 6;
+    months.push(`<line class="roadmap-month-tick" x1="${x}" y1="${height - 24}" x2="${x}" y2="${height - 24 - size}"/><text class="roadmap-month-label" x="${x}" y="${height - 6}" text-anchor="middle">${monthNames[month]}</text>`);
+  }
+  return { decorations: `${currentGlow}${contours}<line class="roadmap-month-baseline" x1="0" y1="${height - 24}" x2="${width}" y2="${height - 24}"/>${months.join('')}`, mileposts: mileposts.join('') };
 }
 
 function drawBranches(root: ParentNode, goals: Goal[], state: RoadmapState): void {

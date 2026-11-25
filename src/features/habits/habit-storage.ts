@@ -36,6 +36,7 @@ export type HabitAppData = {
 export type Goal = {
   id: string;
   title: string;
+  icon?: string;
   description?: string;
   color?: string;
   type: 'quick' | 'long-term';
@@ -52,6 +53,7 @@ export type GoalSubStep = {
   id: string;
   title: string;
   targetDate?: string;
+  doneAt?: string;
   completed: boolean;
 };
 
@@ -314,7 +316,9 @@ function isGoals(value: unknown): value is Goal[] {
     && (goal.progressTarget === undefined || (Number.isFinite(goal.progressTarget) && Number(goal.progressTarget) > 0))
     && (goal.subSteps === undefined || (Array.isArray(goal.subSteps) && goal.subSteps.every((step) => isRecord(step)
       && typeof step.id === 'string' && typeof step.title === 'string'
-      && (step.targetDate === undefined || isDateKey(step.targetDate)) && typeof step.completed === 'boolean')))));
+      && (step.targetDate === undefined || isDateKey(step.targetDate))
+      && (step.doneAt === undefined || (typeof step.doneAt === 'string' && Number.isFinite(Date.parse(step.doneAt))))
+      && typeof step.completed === 'boolean')))));
 }
 
 function isCompletionTimes(value: unknown): value is Record<string, Record<string, string>> {

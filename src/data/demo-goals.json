@@ -1,0 +1,1097 @@
+{
+  "quickGoals": [
+    {
+      "id": "demo-quick-001",
+      "title": "Read ten pages",
+      "description": "A small, achievable step for today.",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T08:00:00.000Z",
+      "createdOn": "2026-11-23"
+    },
+    {
+      "id": "demo-quick-002",
+      "title": "Take a short walk",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T09:07:00.000Z",
+      "createdOn": "2026-11-22"
+    },
+    {
+      "id": "demo-quick-003",
+      "title": "Review today’s notes",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T10:14:00.000Z",
+      "createdOn": "2026-11-21"
+    },
+    {
+      "id": "demo-quick-004",
+      "title": "Stretch for five minutes",
+      "description": "A small, achievable step for today.",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T11:21:00.000Z",
+      "createdOn": "2026-11-20"
+    },
+    {
+      "id": "demo-quick-005",
+      "title": "Write a journal entry",
+      "color": "#47b6f2",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T12:28:00.000Z",
+      "createdOn": "2026-11-19"
+    },
+    {
+      "id": "demo-quick-006",
+      "title": "Tidy the desk",
+      "color": "#a47cf3",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T13:35:00.000Z",
+      "createdOn": "2026-11-18"
+    },
+    {
+      "id": "demo-quick-007",
+      "title": "Drink a glass of water",
+      "description": "A small, achievable step for today.",
+      "color": "#ec5e9c",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T14:42:00.000Z",
+      "createdOn": "2026-11-17"
+    },
+    {
+      "id": "demo-quick-008",
+      "title": "Prepare tomorrow’s lunch",
+      "color": "#e5ddc7",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T15:49:00.000Z",
+      "createdOn": "2026-11-16"
+    },
+    {
+      "id": "demo-quick-009",
+      "title": "Practice a new word",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T16:56:00.000Z",
+      "createdOn": "2026-11-15"
+    },
+    {
+      "id": "demo-quick-010",
+      "title": "Finish one small task",
+      "description": "A small, achievable step for today.",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T17:03:00.000Z",
+      "createdOn": "2026-11-14"
+    },
+    {
+      "id": "demo-quick-011",
+      "title": "Plan the day",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T08:10:00.000Z",
+      "createdOn": "2026-11-13"
+    },
+    {
+      "id": "demo-quick-012",
+      "title": "Water the plants",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T09:17:00.000Z",
+      "createdOn": "2026-11-12"
+    },
+    {
+      "id": "demo-quick-013",
+      "title": "Clear the inbox",
+      "description": "A small, achievable step for today.",
+      "color": "#47b6f2",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T10:24:00.000Z",
+      "createdOn": "2026-11-11"
+    },
+    {
+      "id": "demo-quick-014",
+      "title": "Pack the work bag",
+      "color": "#a47cf3",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T11:31:00.000Z",
+      "createdOn": "2026-11-10"
+    },
+    {
+      "id": "demo-quick-015",
+      "title": "Take a screen break",
+      "color": "#ec5e9c",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T12:38:00.000Z",
+      "createdOn": "2026-11-09"
+    },
+    {
+      "id": "demo-quick-016",
+      "title": "Make the bed",
+      "description": "A small, achievable step for today.",
+      "color": "#e5ddc7",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T13:45:00.000Z",
+      "createdOn": "2026-11-08"
+    },
+    {
+      "id": "demo-quick-017",
+      "title": "Listen to a short lesson",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T14:52:00.000Z",
+      "createdOn": "2026-11-07"
+    },
+    {
+      "id": "demo-quick-018",
+      "title": "Review the calendar",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T15:59:00.000Z",
+      "createdOn": "2026-11-06"
+    },
+    {
+      "id": "demo-quick-019",
+      "title": "Sort one drawer",
+      "description": "A small, achievable step for today.",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T16:06:00.000Z",
+      "createdOn": "2026-11-05"
+    },
+    {
+      "id": "demo-quick-020",
+      "title": "Send a thoughtful message",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T17:13:00.000Z",
+      "createdOn": "2026-11-04"
+    },
+    {
+      "id": "demo-quick-021",
+      "title": "Do a breathing exercise",
+      "color": "#47b6f2",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T08:20:00.000Z",
+      "createdOn": "2026-11-03"
+    },
+    {
+      "id": "demo-quick-022",
+      "title": "Prep a healthy snack",
+      "description": "A small, achievable step for today.",
+      "color": "#a47cf3",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T09:27:00.000Z",
+      "createdOn": "2026-11-02"
+    },
+    {
+      "id": "demo-quick-023",
+      "title": "Read one article",
+      "color": "#ec5e9c",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T10:34:00.000Z",
+      "createdOn": "2026-11-01"
+    },
+    {
+      "id": "demo-quick-024",
+      "title": "Update the task list",
+      "color": "#e5ddc7",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T11:41:00.000Z",
+      "createdOn": "2026-10-31"
+    },
+    {
+      "id": "demo-quick-025",
+      "title": "Wipe the kitchen counter",
+      "description": "A small, achievable step for today.",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T12:48:00.000Z",
+      "createdOn": "2026-10-30"
+    },
+    {
+      "id": "demo-quick-026",
+      "title": "Practice handwriting",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T13:55:00.000Z",
+      "createdOn": "2026-10-29"
+    },
+    {
+      "id": "demo-quick-027",
+      "title": "Step outside for fresh air",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T14:02:00.000Z",
+      "createdOn": "2026-10-28"
+    },
+    {
+      "id": "demo-quick-028",
+      "title": "Save one useful link",
+      "description": "A small, achievable step for today.",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T15:09:00.000Z",
+      "createdOn": "2026-10-27"
+    },
+    {
+      "id": "demo-quick-029",
+      "title": "Clean the water bottle",
+      "color": "#47b6f2",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T16:16:00.000Z",
+      "createdOn": "2026-10-26"
+    },
+    {
+      "id": "demo-quick-030",
+      "title": "Set out clothes for tomorrow",
+      "color": "#a47cf3",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T17:23:00.000Z",
+      "createdOn": "2026-10-25"
+    },
+    {
+      "id": "demo-quick-031",
+      "title": "Do ten squats",
+      "description": "A small, achievable step for today.",
+      "color": "#ec5e9c",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T08:30:00.000Z",
+      "createdOn": "2026-11-23"
+    },
+    {
+      "id": "demo-quick-032",
+      "title": "Review a vocabulary card",
+      "color": "#e5ddc7",
+      "type": "quick",
+      "completed": true,
+      "completedAt": "2026-11-24T09:37:00.000Z",
+      "createdOn": "2026-11-22"
+    },
+    {
+      "id": "demo-quick-033",
+      "title": "Write down one idea",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-21"
+    },
+    {
+      "id": "demo-quick-034",
+      "title": "Organize the downloads folder",
+      "description": "A small, achievable step for today.",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-20"
+    },
+    {
+      "id": "demo-quick-035",
+      "title": "Take vitamins",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-19"
+    },
+    {
+      "id": "demo-quick-036",
+      "title": "Check the weekly budget",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-18"
+    },
+    {
+      "id": "demo-quick-037",
+      "title": "Put away five items",
+      "description": "A small, achievable step for today.",
+      "color": "#47b6f2",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-17"
+    },
+    {
+      "id": "demo-quick-038",
+      "title": "Practice an instrument",
+      "color": "#a47cf3",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-16"
+    },
+    {
+      "id": "demo-quick-039",
+      "title": "Sketch for ten minutes",
+      "color": "#ec5e9c",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-15"
+    },
+    {
+      "id": "demo-quick-040",
+      "title": "Make a cup of tea mindfully",
+      "description": "A small, achievable step for today.",
+      "color": "#e5ddc7",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-14"
+    },
+    {
+      "id": "demo-quick-041",
+      "title": "Read a chapter",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-13"
+    },
+    {
+      "id": "demo-quick-042",
+      "title": "Sweep one room",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-12"
+    },
+    {
+      "id": "demo-quick-043",
+      "title": "Back up an important file",
+      "description": "A small, achievable step for today.",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-11"
+    },
+    {
+      "id": "demo-quick-044",
+      "title": "Reply to one pending email",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-10"
+    },
+    {
+      "id": "demo-quick-045",
+      "title": "Do a quick mobility routine",
+      "color": "#47b6f2",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-09"
+    },
+    {
+      "id": "demo-quick-046",
+      "title": "Prepare the study space",
+      "description": "A small, achievable step for today.",
+      "color": "#a47cf3",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-08"
+    },
+    {
+      "id": "demo-quick-047",
+      "title": "Learn one keyboard shortcut",
+      "color": "#ec5e9c",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-07"
+    },
+    {
+      "id": "demo-quick-048",
+      "title": "Update a project note",
+      "color": "#e5ddc7",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-06"
+    },
+    {
+      "id": "demo-quick-049",
+      "title": "Walk after lunch",
+      "description": "A small, achievable step for today.",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-05"
+    },
+    {
+      "id": "demo-quick-050",
+      "title": "Review one flashcard set",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-04"
+    },
+    {
+      "id": "demo-quick-051",
+      "title": "Write a gratitude note",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-03"
+    },
+    {
+      "id": "demo-quick-052",
+      "title": "Refill the water bottle",
+      "description": "A small, achievable step for today.",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-02"
+    },
+    {
+      "id": "demo-quick-053",
+      "title": "Clear the bedside table",
+      "color": "#47b6f2",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-01"
+    },
+    {
+      "id": "demo-quick-054",
+      "title": "Plan tomorrow’s first task",
+      "color": "#a47cf3",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-31"
+    },
+    {
+      "id": "demo-quick-055",
+      "title": "Check in with a friend",
+      "description": "A small, achievable step for today.",
+      "color": "#ec5e9c",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-30"
+    },
+    {
+      "id": "demo-quick-056",
+      "title": "Practice a language phrase",
+      "color": "#e5ddc7",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-29"
+    },
+    {
+      "id": "demo-quick-057",
+      "title": "Clean the phone screen",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-28"
+    },
+    {
+      "id": "demo-quick-058",
+      "title": "Sort today’s photos",
+      "description": "A small, achievable step for today.",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-27"
+    },
+    {
+      "id": "demo-quick-059",
+      "title": "Review one lesson",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-26"
+    },
+    {
+      "id": "demo-quick-060",
+      "title": "Take the stairs once",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-25"
+    },
+    {
+      "id": "demo-quick-061",
+      "title": "Add one item to the shopping list",
+      "description": "A small, achievable step for today.",
+      "color": "#47b6f2",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-23"
+    },
+    {
+      "id": "demo-quick-062",
+      "title": "Put fresh sheets on the bed",
+      "color": "#a47cf3",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-22"
+    },
+    {
+      "id": "demo-quick-063",
+      "title": "Read a poem",
+      "color": "#ec5e9c",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-21"
+    },
+    {
+      "id": "demo-quick-064",
+      "title": "Do a five-minute cleanup",
+      "description": "A small, achievable step for today.",
+      "color": "#e5ddc7",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-20"
+    },
+    {
+      "id": "demo-quick-065",
+      "title": "Log today’s spending",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-19"
+    },
+    {
+      "id": "demo-quick-066",
+      "title": "Set a focus timer",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-18"
+    },
+    {
+      "id": "demo-quick-067",
+      "title": "Stretch before bed",
+      "description": "A small, achievable step for today.",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-17"
+    },
+    {
+      "id": "demo-quick-068",
+      "title": "Write a project update",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-16"
+    },
+    {
+      "id": "demo-quick-069",
+      "title": "Choose a healthy breakfast",
+      "color": "#47b6f2",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-15"
+    },
+    {
+      "id": "demo-quick-070",
+      "title": "Organize one shelf",
+      "description": "A small, achievable step for today.",
+      "color": "#a47cf3",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-14"
+    },
+    {
+      "id": "demo-quick-071",
+      "title": "Practice mindful eating",
+      "color": "#ec5e9c",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-13"
+    },
+    {
+      "id": "demo-quick-072",
+      "title": "Review a saved note",
+      "color": "#e5ddc7",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-12"
+    },
+    {
+      "id": "demo-quick-073",
+      "title": "Take a short movement break",
+      "description": "A small, achievable step for today.",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-11"
+    },
+    {
+      "id": "demo-quick-074",
+      "title": "Check tomorrow’s weather",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-10"
+    },
+    {
+      "id": "demo-quick-075",
+      "title": "Clean the keyboard",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-09"
+    },
+    {
+      "id": "demo-quick-076",
+      "title": "Write a short plan",
+      "description": "A small, achievable step for today.",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-08"
+    },
+    {
+      "id": "demo-quick-077",
+      "title": "Read about a new topic",
+      "color": "#47b6f2",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-07"
+    },
+    {
+      "id": "demo-quick-078",
+      "title": "Put laundry in the basket",
+      "color": "#a47cf3",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-06"
+    },
+    {
+      "id": "demo-quick-079",
+      "title": "Prepare the coffee area",
+      "description": "A small, achievable step for today.",
+      "color": "#ec5e9c",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-05"
+    },
+    {
+      "id": "demo-quick-080",
+      "title": "Do a posture reset",
+      "color": "#e5ddc7",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-04"
+    },
+    {
+      "id": "demo-quick-081",
+      "title": "Review one personal goal",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-03"
+    },
+    {
+      "id": "demo-quick-082",
+      "title": "Update a habit note",
+      "description": "A small, achievable step for today.",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-02"
+    },
+    {
+      "id": "demo-quick-083",
+      "title": "Sort the mail",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-01"
+    },
+    {
+      "id": "demo-quick-084",
+      "title": "Plan a screen-free hour",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-31"
+    },
+    {
+      "id": "demo-quick-085",
+      "title": "Learn a new recipe step",
+      "description": "A small, achievable step for today.",
+      "color": "#47b6f2",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-30"
+    },
+    {
+      "id": "demo-quick-086",
+      "title": "Walk around the block",
+      "color": "#a47cf3",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-29"
+    },
+    {
+      "id": "demo-quick-087",
+      "title": "Write a quick reflection",
+      "color": "#ec5e9c",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-28"
+    },
+    {
+      "id": "demo-quick-088",
+      "title": "Delete five unused files",
+      "description": "A small, achievable step for today.",
+      "color": "#e5ddc7",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-27"
+    },
+    {
+      "id": "demo-quick-089",
+      "title": "Choose tomorrow’s outfit",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-26"
+    },
+    {
+      "id": "demo-quick-090",
+      "title": "Make a small donation",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-10-25"
+    },
+    {
+      "id": "demo-quick-091",
+      "title": "Practice a calming breath",
+      "description": "A small, achievable step for today.",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-23"
+    },
+    {
+      "id": "demo-quick-092",
+      "title": "Review the meal plan",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-22"
+    },
+    {
+      "id": "demo-quick-093",
+      "title": "Clean one kitchen item",
+      "color": "#47b6f2",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-21"
+    },
+    {
+      "id": "demo-quick-094",
+      "title": "Save today’s work",
+      "description": "A small, achievable step for today.",
+      "color": "#a47cf3",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-20"
+    },
+    {
+      "id": "demo-quick-095",
+      "title": "Send a thank-you message",
+      "color": "#ec5e9c",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-19"
+    },
+    {
+      "id": "demo-quick-096",
+      "title": "Pick tomorrow’s reading",
+      "color": "#e5ddc7",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-18"
+    },
+    {
+      "id": "demo-quick-097",
+      "title": "Put the phone away for ten minutes",
+      "description": "A small, achievable step for today.",
+      "color": "#ff795f",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-17"
+    },
+    {
+      "id": "demo-quick-098",
+      "title": "Celebrate one small win",
+      "color": "#ffd044",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-16"
+    },
+    {
+      "id": "demo-quick-099",
+      "title": "Set a bedtime reminder",
+      "color": "#b7f33a",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-15"
+    },
+    {
+      "id": "demo-quick-100",
+      "title": "Take a mindful pause",
+      "description": "A small, achievable step for today.",
+      "color": "#36d6aa",
+      "type": "quick",
+      "completed": false,
+      "createdOn": "2026-11-14"
+    }
+  ],
+  "longTermGoals": [
+    {
+      "id": "demo-lt-portfolio",
+      "title": "Build a portfolio website",
+      "description": "Create a polished home for my work.",
+      "color": "#47b6f2",
+      "type": "long-term",
+      "targetDate": "2027-01-31",
+      "completed": false,
+      "createdOn": "2026-10-12",
+      "subSteps": [
+        {
+          "id": "demo-lt-portfolio-1",
+          "title": "Choose the projects to feature",
+          "completed": true
+        },
+        {
+          "id": "demo-lt-portfolio-2",
+          "title": "Sketch the page layout",
+          "completed": true
+        },
+        {
+          "id": "demo-lt-portfolio-3",
+          "title": "Write project summaries",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-portfolio-4",
+          "title": "Build the responsive pages",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-portfolio-5",
+          "title": "Publish the site",
+          "completed": false
+        }
+      ],
+      "progress": 2,
+      "progressTarget": 5
+    },
+    {
+      "id": "demo-lt-spanish",
+      "title": "Hold a conversation in Spanish",
+      "description": "Build confidence through steady practice.",
+      "color": "#a47cf3",
+      "type": "long-term",
+      "targetDate": "2027-03-15",
+      "completed": false,
+      "createdOn": "2026-09-28",
+      "subSteps": [
+        {
+          "id": "demo-lt-spanish-1",
+          "title": "Review everyday greetings",
+          "completed": true
+        },
+        {
+          "id": "demo-lt-spanish-2",
+          "title": "Learn 100 common words",
+          "completed": true
+        },
+        {
+          "id": "demo-lt-spanish-3",
+          "title": "Practice present-tense verbs",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-spanish-4",
+          "title": "Listen to a short podcast",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-spanish-5",
+          "title": "Book a conversation session",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-spanish-6",
+          "title": "Have a 10-minute conversation",
+          "completed": false
+        }
+      ],
+      "progress": 2,
+      "progressTarget": 6
+    },
+    {
+      "id": "demo-lt-half-marathon",
+      "title": "Run a half marathon",
+      "description": "Train consistently and finish feeling strong.",
+      "color": "#36d6aa",
+      "type": "long-term",
+      "targetDate": "2027-05-02",
+      "completed": false,
+      "createdOn": "2026-10-01",
+      "subSteps": [
+        {
+          "id": "demo-lt-half-marathon-1",
+          "title": "Choose a training plan",
+          "completed": true
+        },
+        {
+          "id": "demo-lt-half-marathon-2",
+          "title": "Get fitted for running shoes",
+          "completed": true
+        },
+        {
+          "id": "demo-lt-half-marathon-3",
+          "title": "Complete an easy 5K",
+          "completed": true
+        },
+        {
+          "id": "demo-lt-half-marathon-4",
+          "title": "Build a weekly running routine",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-half-marathon-5",
+          "title": "Run 8 kilometers comfortably",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-half-marathon-6",
+          "title": "Add a weekly long run",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-half-marathon-7",
+          "title": "Practice race-day hydration",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-half-marathon-8",
+          "title": "Complete a 12-kilometer run",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-half-marathon-9",
+          "title": "Run a 15-kilometer training day",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-half-marathon-10",
+          "title": "Taper before race week",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-half-marathon-11",
+          "title": "Prepare race-day essentials",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-half-marathon-12",
+          "title": "Finish the half marathon",
+          "completed": false
+        }
+      ],
+      "progress": 3,
+      "progressTarget": 12
+    },
+    {
+      "id": "demo-lt-garden",
+      "title": "Grow a small home garden",
+      "description": "Grow herbs and vegetables at home.",
+      "color": "#b7f33a",
+      "type": "long-term",
+      "targetDate": "2027-06-01",
+      "completed": false,
+      "createdOn": "2026-10-20",
+      "subSteps": [
+        {
+          "id": "demo-lt-garden-1",
+          "title": "Pick a sunny spot",
+          "completed": true
+        },
+        {
+          "id": "demo-lt-garden-2",
+          "title": "Choose easy herbs to grow",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-garden-3",
+          "title": "Prepare pots and soil",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-garden-4",
+          "title": "Plant and care for the first seedlings",
+          "completed": false
+        }
+      ],
+      "progress": 1,
+      "progressTarget": 4
+    },
+    {
+      "id": "demo-lt-laptop",
+      "title": "Save for a new laptop",
+      "description": "Set a budget and save a little each month.",
+      "color": "#ff795f",
+      "type": "long-term",
+      "targetDate": "2027-07-20",
+      "completed": false,
+      "createdOn": "2026-11-02",
+      "subSteps": [
+        {
+          "id": "demo-lt-laptop-1",
+          "title": "Compare a few models",
+          "completed": true
+        },
+        {
+          "id": "demo-lt-laptop-2",
+          "title": "Choose a savings target",
+          "completed": true
+        },
+        {
+          "id": "demo-lt-laptop-3",
+          "title": "Set a monthly transfer",
+          "completed": false
+        },
+        {
+          "id": "demo-lt-laptop-4",
+          "title": "Reach the savings target",
+          "completed": false
+        }
+      ],
+      "progress": 2,
+      "progressTarget": 4
+    }
+  ]
+}
