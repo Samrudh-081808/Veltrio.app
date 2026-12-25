@@ -17,6 +17,7 @@
   text-rendering: optimizeLegibility;
 }
 * { box-sizing: border-box; }
+html.home-entrance-pending .site-header, html.home-entrance-pending #home .brand-lockup, html.home-entrance-pending #home .hero-eyebrow, html.home-entrance-pending #home h1, html.home-entrance-pending #home .hero-description, html.home-entrance-pending #home .hero-actions > *, html.home-entrance-pending #home .wave-hint, html.home-entrance-pending #home .hero-showcase { opacity: 0; transform: translateY(20px); }
 html { scroll-behavior: smooth; background: var(--bg); }
 body { min-width: 320px; min-height: 100vh; min-height: 100dvh; margin: 0; overflow-x: hidden; background: var(--bg); }
 button, a { font: inherit; }
@@ -220,9 +221,9 @@ main > section[id] { scroll-margin-top: 78px; }
   .inside-section { padding: 86px 18px 90px; grid-template-columns: 1fr; gap: 38px; }
   .inside-copy h2 { font-size: clamp(50px, 11vw, 72px); }.inside-visual { width: calc(100% - 14px); justify-self: center; }.image-frame--modal { max-height: none; }.image-frame--modal img { height: auto; max-height: none; }
   .inside-sticker { right: -14px; bottom: 22px; }
-  .about-section { grid-template-columns: 54px minmax(0, 1fr); gap: 14px; padding-block: 70px; }
-  .stack-card { grid-column: 2; margin-top: 18px; padding: 20px; }
-  .about-mark svg { width: 46px; height: 46px; }
+  .about-section { width: calc(100% - 36px); grid-template-columns: minmax(0, 1fr); gap: 12px; padding-block: 70px; }
+  .stack-card { grid-column: 1; width: 100%; min-width: 0; margin-top: 14px; padding: 20px; }
+  .about-mark svg { width: 42px; height: 42px; }
   .about-copy h2 { font-size: clamp(38px, 9vw, 54px); }
   .site-footer { min-height: 64px; padding: 12px 18px; flex-wrap: wrap; }
 }

@@ -7,7 +7,20 @@ export function renderGoalsView(goals: Goal[], selectedId: string | null, type: 
   const items = goals.filter((goal) => goal.type === type);
   if (type === 'long-term' && insightsOpen) return `<div class="goals-view goals-view--insights">${renderRoadmapInsights(items, insightsRange)}</div>`;
   const quickGoalOrder = type === 'quick'
-    ? [
+    ? editorOpen && selectedId
+      ? [
+        ...items.filter((goal) => goal.id === selectedId),
+        ...items.filter((goal) => goal.id !== selectedId && (!goal.completed || pendingQuickGoalMoves.has(goal.id))),
+        ...items.filter((goal) => goal.id !== selectedId && goal.completed && !pendingQuickGoalMoves.has(goal.id)).map((goal, index) => ({ goal, index, time: Date.parse(goal.completedAt ?? '') }))
+          .sort((a, b) => {
+            const aKnown = Number.isFinite(a.time);
+            const bKnown = Number.isFinite(b.time);
+            if (aKnown && bKnown) return b.time - a.time || b.index - a.index;
+            if (aKnown !== bKnown) return aKnown ? -1 : 1;
+            return b.index - a.index;
+          }).map(({ goal }) => goal),
+      ]
+      : [
       ...items.filter((goal) => !goal.completed || pendingQuickGoalMoves.has(goal.id)),
       ...items.filter((goal) => goal.completed && !pendingQuickGoalMoves.has(goal.id)).map((goal, index) => ({ goal, index, time: Date.parse(goal.completedAt ?? '') }))
         .sort((a, b) => {
@@ -37,7 +50,7 @@ export function renderGoalsView(goals: Goal[], selectedId: string | null, type: 
       ${type === 'quick' ? `<div class="goal-card-footer"><span class="goal-status-chip ${goal.completed ? 'is-done' : 'is-pending'}"><i class="goal-status-dot" aria-hidden="true"></i>${goal.completed ? 'Done' : 'Not done'}</span><button type="button" class="complete-button goal-card-progress-button goal-quick-complete ${goal.completed ? 'is-checked' : ''}" data-goal-card-progress="${esc(goal.id)}" aria-label="${goal.completed ? 'Mark incomplete' : 'Mark done'}: ${esc(goal.title)}"><span class="complete-button__icon" aria-hidden="true">✓</span></button></div>` : `<button type="button" class="goal-card-progress-button" data-goal-card-progress="${esc(goal.id)}" aria-label="${goal.completed ? 'Goal completed' : 'Add progress to'} ${esc(goal.title)}" ${goal.completed ? 'disabled' : ''}>${goal.completed ? '✓' : '+'}</button>`}</article>`;
   }).join('');
   const creatingQuickGoal = type === 'quick' && editorOpen && Boolean(items.find((goal) => goal.id === selectedId && !goal.title));
-  const showQuickGoalCreator = type === 'quick' && !creatingQuickGoal && !quickGoalArrivalId;
+  const showQuickGoalCreator = type === 'quick' && !creatingQuickGoal && !quickGoalArrivalId && !editorOpen;
   const content = type === 'long-term'
     ? renderLongTermRoadmap(items, editorOpen ? selectedId : null, managingMilestoneId, creatingGoal, roadmapTipDismissed)
     : `<section class="panel goals-list-panel"><div class="goals-list">${showQuickGoalCreator ? '<button type="button" class="goal-create-card" data-goal-new><span>＋</span><strong>New goal</strong></button>' : ''}${rows}</div></section>`;

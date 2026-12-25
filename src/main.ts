@@ -79,6 +79,8 @@ function setSignInMode(value: boolean, updatePath = true): void {
   const secretInput = document.querySelector<HTMLInputElement>('#signin-secret');
   const secretToggle = document.querySelector<HTMLButtonElement>('#signin-secret-toggle');
   const securityNote = document.querySelector<HTMLElement>('.signin-security-note');
+  const consentWrap = document.querySelector<HTMLElement>('#signin-consent-wrap');
+  const consentInput = document.querySelector<HTMLInputElement>('#signin-consent');
   const submit = signInForm?.querySelector<HTMLButtonElement>('.signin-submit[type="submit"]');
   const prompt = document.querySelector<HTMLElement>('#signin-mode-prompt');
   const toggle = document.querySelector<HTMLButtonElement>('#signin-mode-toggle');
@@ -104,6 +106,8 @@ function setSignInMode(value: boolean, updatePath = true): void {
   }
   if (secretToggle) { secretToggle.setAttribute('aria-pressed', 'false'); secretToggle.setAttribute('aria-label', 'Show secret word'); }
   if (securityNote) securityNote.hidden = false;
+  if (consentWrap) consentWrap.style.display = value ? 'none' : 'flex';
+  if (consentInput) consentInput.required = !value;
   if (submit) submit.innerHTML = `${value ? 'Sign in' : 'Create my space'} <svg class="signin-action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   if (prompt) prompt.textContent = value ? 'New to Veltrio?' : 'Already have a space?';
   if (toggle) {

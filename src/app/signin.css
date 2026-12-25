@@ -92,3 +92,8 @@
 .demo-continue { position:relative;display:grid;place-items:center;background:linear-gradient(105deg,#c2ed62,#7dca71 54%,#51bda0);border-color:#d8eda243!important;color:#101411; }
 .demo-continue .signin-action-icon { position:absolute;right:15px;margin:0; }
 @media(max-width:560px) { .signin-socials {gap:8px;}.signin-socials button {height:41px;}.demo-dialog { padding:24px; } }
+
+.signin-consent { display:flex; align-items:flex-start; gap:9px; margin:15px 0 -8px; color:#a8aea7; font-size:11px; line-height:1.5; cursor:pointer; }
+.signin-consent input { width:15px; height:15px; flex:0 0 15px; margin:1px 0 0; accent-color:#b7f33a; cursor:pointer; }
+.signin-consent a { color:#b7f33a; text-decoration:none; }
+.signin-consent a:hover,.signin-consent a:focus-visible { text-decoration:underline; }

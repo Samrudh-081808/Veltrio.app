@@ -4,6 +4,7 @@
     { "source": "/product", "destination": "/product.html" },
     { "source": "/signup", "destination": "/index.html" },
     { "source": "/login", "destination": "/index.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/app", "destination": "/index.html" },
     { "source": "/home", "destination": "/product.html" },
     { "source": "/features", "destination": "/product.html" },

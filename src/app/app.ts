@@ -1055,7 +1055,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
       event.preventDefault();
       options[nextIndex]?.focus();
     }));
-    root.querySelector<HTMLButtonElement>('[data-export-data]')?.addEventListener('click', () => downloadBackup({ version: 1, habits, logs, preferences, completionTimes }));
+    root.querySelector<HTMLButtonElement>('[data-export-data]')?.addEventListener('click', () => downloadBackup({ version: 1, habits, logs, preferences, completionTimes, goals }));
     root.querySelector<HTMLInputElement>('[data-import-data]')?.addEventListener('change', async (event) => {
       const fileInput = event.currentTarget as HTMLInputElement;
       const file = fileInput.files?.[0];
@@ -1076,7 +1076,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
         const storageLocation = accountUserId ? 'your Veltrio account' : 'this browser';
         const confirmed = await requestConfirmation(
           'Replace saved data?',
-          `${file.name} passed the compatibility checks. Importing it replaces the habits, check-ins, and preferences currently saved in ${storageLocation}. This cannot be undone.`,
+          `${file.name} passed the compatibility checks. Importing it replaces the habits, check-ins, goals, and preferences currently saved in ${storageLocation}. This cannot be undone.`,
           'Replace my data',
           false,
           inspection.checks,
@@ -1086,6 +1086,7 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
         habits = imported.habits;
         logs = imported.logs;
         completionTimes = imported.completionTimes ?? {};
+        goals = imported.goals ?? [];
         preferences = imported.preferences;
         selectedHabitId = habits[0]?.id ?? null;
         habitDraft = habits[0] ? { ...habits[0], scheduleDays: [...habits[0].scheduleDays] } : createHabitDraft(selectedDate);
@@ -1237,9 +1238,19 @@ export function renderApp(root: HTMLElement, accountData?: HabitAppData, account
     root.querySelectorAll<HTMLSelectElement>('[data-goal-color]').forEach((input) => input.addEventListener('change', () => {
       const goal = goals.find((item) => item.id === input.dataset.goalColor);
       if (!goal) return;
+      const editor = root.querySelector<HTMLFormElement>(`[data-goal-card="${CSS.escape(goal.id)}"] [data-goal-editor]`);
+      if (editor) {
+        goal.title = editor.querySelector<HTMLInputElement>('[name="title"]')?.value ?? '';
+        goal.description = editor.querySelector<HTMLTextAreaElement>('[name="description"]')?.value ?? '';
+      }
       goal.color = input.value;
-      saveAppData({ version: 1, habits, logs, preferences, completionTimes, goals });
       draw();
+      const restoredEditor = root.querySelector<HTMLFormElement>('[data-goal-editor]');
+      if (restoredEditor) {
+        const title = restoredEditor.querySelector<HTMLInputElement>('[name="title"]');
+        title?.focus();
+        title?.setSelectionRange(title.value.length, title.value.length);
+      }
     }));
     root.querySelectorAll<HTMLButtonElement>('[data-goal-new]').forEach((button) => button.addEventListener('click', () => {
       const type = activeGoalType;
@@ -2096,11 +2107,13 @@ function existingHabitSettings(
   if (!existing) return [{ effectiveFrom: draft.createdOn ?? effectiveFrom, target: draft.target, scheduleDays: [...draft.scheduleDays] }];
   const history = existing.settingsHistory?.map((item) => ({ ...item, scheduleDays: [...item.scheduleDays] }))
     ?? migrateHabitSettingsHistory(existing).settingsHistory!;
-  const current = history.at(-1);
-  if (current?.target === draft.target && [...current.scheduleDays].sort().join(',') === [...draft.scheduleDays].sort().join(',')) return history;
+  const effectiveIndex = history.findIndex((item) => item.effectiveFrom === effectiveFrom);
+  const previous = effectiveIndex >= 0 ? history[effectiveIndex] : history.filter((item) => item.effectiveFrom < effectiveFrom).at(-1);
+  if (previous?.target === draft.target && [...previous.scheduleDays].sort().join(',') === [...draft.scheduleDays].sort().join(',')) {
+    return effectiveIndex >= 0 ? history.filter((_, index) => index !== effectiveIndex) : history;
+  }
   const entry = { effectiveFrom, target: draft.target, scheduleDays: [...draft.scheduleDays] };
-  const existingToday = history.findIndex((item) => item.effectiveFrom === effectiveFrom);
-  if (existingToday >= 0) history[existingToday] = entry;
+  if (effectiveIndex >= 0) history[effectiveIndex] = entry;
   else history.push(entry);
   return history.sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
 }

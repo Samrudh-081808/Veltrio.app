@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="home-entrance-pending">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,10 +16,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Gabarito:wght@400;500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./src/product.css" />
+    <link rel="stylesheet" href="/startup-loader.css" />
     <link rel="stylesheet" href="/install-app.css" />
     <script src="/install-app.js" defer></script>
   </head>
   <body>
+    <div class="veltrio-loader" id="veltrio-loader" role="status" aria-live="polite" aria-label="Loading Veltrio"><div class="veltrio-loader-grid"></div><div class="veltrio-loader-glow"></div><div class="veltrio-loader-scan"></div><div class="veltrio-loader-center"><div class="veltrio-loader-mark-wrap"><div class="veltrio-loader-halo"></div><img class="veltrio-loader-mark" src="/icons/veltrio-refined-mark.svg" alt="" /></div><div class="veltrio-loader-wordmark"><span>VEL</span>TRIO</div><div class="veltrio-loader-track"><i id="veltrio-loader-progress"></i></div><span class="veltrio-loader-percent"><b id="veltrio-loader-value">0</b><small>%</small></span></div></div>
     <header class="site-header">
       <nav class="site-nav" aria-label="Main navigation">
         <span class="nav-links nav-links--left"><a class="is-current" href="/home" data-section-route="home">Home</a><a href="/features" data-section-route="features">Features</a></span>
@@ -119,7 +121,7 @@
         </aside>
       </section>
 
-      <footer class="site-footer"><a class="footer-brand" href="/home" data-section-route="home"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 24 47 78c2 4 6 4 9 0l13-23" stroke="#8295A4" stroke-width="12" stroke-linecap="round"/><path d="m29 24 18 27c2 4 7 5 10 0l12-27" stroke="#BEC99B" stroke-width="12" stroke-linecap="round"/><path d="m57 53 26-42" stroke="#36D6AA" stroke-width="13" stroke-linecap="round"/></svg> Veltrio</a><span>Crafted with ❤️ by Sam</span><a href="/home" data-section-route="home">Back to top ↑</a></footer>
+      <footer class="site-footer"><a class="footer-brand" href="/home" data-section-route="home"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 24 47 78c2 4 6 4 9 0l13-23" stroke="#8295A4" stroke-width="12" stroke-linecap="round"/><path d="m29 24 18 27c2 4 7 5 10 0l12-27" stroke="#BEC99B" stroke-width="12" stroke-linecap="round"/><path d="m57 53 26-42" stroke="#36D6AA" stroke-width="13" stroke-linecap="round"/></svg> Veltrio</a><span>Crafted with ❤️ by Rudyy</span><a href="/home" data-section-route="home">Back to top ↑</a></footer>
     </main>
 
     <script>
@@ -372,5 +374,6 @@
     </script>
 
     <script src="/pwa-register.js" defer></script>
+    <script type="module" src="/src/components/ui/startup-loader.ts"></script>
   </body>
 </html>
